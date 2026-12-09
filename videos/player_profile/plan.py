@@ -80,7 +80,7 @@ SCENES = [
 ROT = ['closeUp', 'pushIn', 'lowAngle', 'orbit', 'zoomLens', 'dollySide', 'closeUp2', 'wide', 'pan', 'crane']
 k = 0
 for si, s in enumerate(SCENES):
-    sh = [('aerial' if si == 0 else 'wide', 0)]
+    sh = [('aerial' if si == 0 else ('orbit' if ROT[k % len(ROT)] in ('wide', 'pan') else 'wide'), 0)]
     for li, l in enumerate(s['lines']):
         name = ROT[k % len(ROT)]; k += 1
         if s['id'] == 'iq' and li == 3: name = 'dollyZoom'            # the one dolly zoom: the IQ guess

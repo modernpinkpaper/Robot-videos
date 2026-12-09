@@ -90,7 +90,7 @@ def clap(ts, d, g=0.12):
     am = np.abs(np.convolve(np.random.default_rng(6).standard_normal(n), np.ones(900) / 900, 'same')); am = am / am.max()
     put(sfx, int(ts * SR), lp * am * np.minimum(np.arange(n) / (0.3 * SR), 1) * np.minimum((n - np.arange(n)) / (0.8 * SR), 1) * g)
 for sc in scenes:
-    whoosh(sc['start'] - 0.2, 0.4, 0.12)
+    if sc['start'] > 0.3: whoosh(sc['start'] - 0.2, 0.4, 0.12)
     for sh in sc['shots'][1:]: whoosh(sh['t'] - 0.06, 0.16, 0.04)
     if sc['lines']: ding(lines[sc['lines'][0]]['v0'] - 0.05, 988, 0.07)
 for j, f in enumerate([523, 659, 784, 1047]): ding(0.25 + j * 0.1, f, 0.10)
