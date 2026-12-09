@@ -1,0 +1,260 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Player Profile: Dalia</title>
+<style>
+html,body{margin:0;background:#1d1730;overflow:hidden}
+#wrap{position:relative;width:576px;height:1024px;overflow:hidden;font-family:"Liberation Sans",Arial,sans-serif}
+canvas{display:block}.ov{position:absolute;left:0;right:0;pointer-events:none;text-align:center}
+#vig{top:0;bottom:0;background:radial-gradient(ellipse at 50% 50%,rgba(40,20,80,0) 62%,rgba(40,20,80,.22) 100%)}
+#cap{top:770px;font:900 56px/1.05 "Liberation Sans",Arial,sans-serif;color:#fff;text-transform:lowercase;padding:0 24px;text-shadow:0 4px 0 #2a2147,3px 3px 0 #2a2147,-3px 3px 0 #2a2147,0 0 18px rgba(42,33,71,.8)}
+#cap b{color:#ffe36a}#cap.me{color:#ffd0e6}
+#card{top:58px;opacity:0}
+.panel{display:inline-block;min-width:400px;max-width:500px;background:rgba(36,26,66,.92);border:5px solid #ff8cc6;border-radius:26px;box-shadow:0 8px 0 rgba(20,10,40,.55);padding:18px 26px 20px;color:#fff;box-sizing:border-box}
+.k{font:900 20px/1 "Liberation Sans",Arial,sans-serif;letter-spacing:3px;color:#ffb3d9;text-transform:uppercase;margin-bottom:10px}
+.t{font:900 44px/1.05 "Liberation Sans",Arial,sans-serif;text-transform:uppercase;letter-spacing:1px}
+.s{font:700 24px/1.2 "Liberation Sans",Arial,sans-serif;color:#d9ccff;margin-top:8px}
+.v{font:900 78px/1 "Liberation Sans",Arial,sans-serif;color:#ffe36a;text-shadow:0 5px 0 #b8771b}
+.bar{height:34px;border-radius:17px;background:#4a3d78;margin-top:14px;overflow:hidden;border:3px solid #6d5fa8}
+.fill{height:100%;border-radius:14px;background:linear-gradient(#8ef0b0,#3cc47a)}
+.fill.low{background:linear-gradient(#ff9fb0,#ff5c7c)}.fill.mid{background:linear-gradient(#ffe38a,#f5b83d)}
+.row{font:900 30px/1.3 "Liberation Sans",Arial,sans-serif;text-align:left;padding:4px 0}
+.row:before{content:"\25A0  ";color:#8ef0b0}
+.green{border-color:#6ff0a8}.green .k{color:#8ef0b0}
+.red{border-color:#ff6b8a}.red .k{color:#ff9fb0}
+.purple{border-color:#b98cff}.purple .k{color:#d2b3ff}
+.gold{border-color:#ffd04d}.gold .k{color:#ffe36a}
+.badge{display:inline-block;background:#ff6fae;border-radius:12px;padding:4px 14px;font:900 22px/1.2 "Liberation Sans",Arial,sans-serif;margin-top:10px}
+#flash{top:0;bottom:0;background:#fff;opacity:0}#fade{top:0;bottom:0;background:#1d1730;opacity:0}
+</style></head><body><div id="wrap"><div id="cv"></div><div class="ov" id="vig"></div>
+<div class="ov" id="card"></div><div class="ov" id="cap"></div><div class="ov" id="flash"></div><div class="ov" id="fade"></div></div>
+<script type="importmap">{"imports":{"three":"../../characters/three.module.js"}}</script>
+<script type="module">
+// Blocky toy-game look, built here from plain boxes (no robots.js). Camera: the shared camera style (camera/camera.js + shots.js).
+import * as THREE from 'three';
+import { evalCam, applyCam, whipPan } from '../../camera/camera.js';
+import { SHOTS } from '../../camera/shots.js';
+const W = 576, H = 1024, $ = id => document.getElementById(id);
+const TL = await (await fetch(new URLSearchParams(location.search).get('tl') || 'work/timeline.json')).json(), TOTAL = TL.total;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; $('cv').appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xbfe3ff); scene.fog = new THREE.Fog(0xbfe3ff, 70, 190);
+const camera = new THREE.PerspectiveCamera(32, W / H, 0.1, 400);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xa9c9a0, 1.15));
+const sun = new THREE.DirectionalLight(0xfff2e0, 1.8); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+{ const c = sun.shadow.camera; c.left = -22; c.right = 22; c.top = 22; c.bottom = -10; c.near = 1; c.far = 80; } sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; scene.add(sun, sun.target);
+// ---- helpers
+const MATS = {}; const M = c => MATS[c] || (MATS[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, metalness: 0 }));
+const GEO = new THREE.BoxGeometry(1, 1, 1);
+function box(parent, w, h, d, c, x, y, z, o = {}) { const m = new THREE.Mesh(GEO, o.mat || M(c)); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = !o.noShadow; m.receiveShadow = true; parent.add(m); return m; }
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+// ---- the world: a pastel block town
+const world = new THREE.Group(); scene.add(world);
+box(world, 600, 1, 600, 0x9fe0a6, 0, -0.5, 0, { noShadow: true });
+const SPOTS = TL.scenes.map((s, i) => [i * 46, 0, (i % 2) * -14]);
+const clear = (x, z) => SPOTS.some(([sx, , sz]) => x > sx - 16 && x < sx + 16 && z > sz - 7 && z < sz + 70);
+for (const [sx, , sz] of SPOTS) { box(world, 12, 0.3, 12, 0xfff0d6, sx, 0.05, sz, { noShadow: true }); box(world, 10, 0.35, 10, 0xffd6e8, sx, 0.08, sz, { noShadow: true }); }
+box(world, 46 * SPOTS.length + 40, 0.12, 5, 0xf4e6c8, 46 * (SPOTS.length - 1) / 2, 0.02, 9, { noShadow: true });
+const HOUSE = [0xffc4dd, 0xd9c8ff, 0xffd8b0, 0xbfe0ff, 0xc8f0d8, 0xfff0a8];
+function tree(x, z, s = 1) { box(world, 1.2 * s, 4 * s, 1.2 * s, 0xb07a52, x, 2 * s, z); box(world, 4.6 * s, 4 * s, 4.6 * s, 0x6fcf86, x, 5.6 * s, z); box(world, 3 * s, 2.2 * s, 3 * s, 0x8fe0a0, x, 8.5 * s, z); }
+function house(x, z, c, s = 1) { const g = new THREE.Group(); g.position.set(x, 0, z); world.add(g); box(g, 9 * s, 7 * s, 8 * s, c, 0, 3.5 * s, 0);
+  const r = box(g, 6.6 * s, 6.6 * s, 8.6 * s, new THREE.Color(c).multiplyScalar(0.82).getHex(), 0, 7 * s, 0); r.rotation.z = Math.PI / 4; r.scale.set(6.6 * s, 6.6 * s, 8.6 * s);
+  box(g, 2 * s, 3.4 * s, 0.3, 0x8a5c7a, 0, 1.7 * s, 4 * s + 0.1); box(g, 1.8 * s, 1.8 * s, 0.3, 0xdff3ff, -2.8 * s, 4.4 * s, 4 * s + 0.1); box(g, 1.8 * s, 1.8 * s, 0.3, 0xdff3ff, 2.8 * s, 4.4 * s, 4 * s + 0.1); }
+for (let i = 0; i < 260; i++) { const x = -60 + rnd() * (46 * SPOTS.length + 100), z = -110 + rnd() * 200; if (clear(x, z)) continue;
+  if (rnd() < 0.38) house(x, z, HOUSE[Math.floor(rnd() * HOUSE.length)], 0.8 + rnd() * 0.5); else tree(x, z, 0.8 + rnd() * 0.6); }
+for (let i = 0; i < 500; i++) { const x = -40 + rnd() * (46 * SPOTS.length + 80), z = -60 + rnd() * 120; if (clear(x, z) && Math.abs(z - 9) > 3) { if (rnd() < 0.5) continue; }
+  box(world, 0.5, 0.5, 0.5, [0xff8cc6, 0xffe36a, 0xffffff, 0xb98cff][i % 4], x, 0.25, z, { noShadow: true }); }
+for (let i = 0; i < 40; i++) { const g = new THREE.Group(); g.position.set(-60 + rnd() * (46 * SPOTS.length + 120), 34 + rnd() * 14, -120 + rnd() * 110); world.add(g);
+  for (let j = 0; j < 4; j++) box(g, 6 + rnd() * 5, 2.5 + rnd() * 2, 4 + rnd() * 3, 0xffffff, j * 4 - 6, rnd() * 1.5, rnd() * 2, { noShadow: true, mat: new THREE.MeshBasicMaterial({ color: 0xffffff }) }); }
+// ---- Dalia: a blocky game character
+function mkAvatar() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); scene.add(g);
+  const SKIN = 0xd9a47e, SHIRT = 0xff7fb6, PANTS = 0x4a4f8c, HAIR = 0x3a2418, SHOE = 0x2c2440;
+  const leg = x => { const p = new THREE.Group(); p.position.set(x, 2.1, 0); body.add(p); box(p, 0.95, 1.8, 1, PANTS, 0, -0.85, 0); box(p, 1, 0.35, 1.15, SHOE, 0, -1.9, 0.07); return p; };
+  const legL = leg(0.52), legR = leg(-0.52);
+  const torso = new THREE.Group(); torso.position.y = 2.1; body.add(torso);
+  box(torso, 2.1, 2.1, 1.05, SHIRT, 0, 1.05, 0); box(torso, 2.12, 0.25, 1.07, 0xffffff, 0, 0.12, 0); box(torso, 0.7, 0.7, 0.08, 0xffffff, 0.45, 1.35, 0.54);
+  const arm = x => { const p = new THREE.Group(); p.position.set(x, 1.95, 0); torso.add(p); box(p, 0.95, 1.2, 1, SHIRT, 0, -0.45, 0); box(p, 0.88, 0.95, 0.92, SKIN, 0, -1.45, 0); return p; };
+  const armL = arm(1.55), armR = arm(-1.55);
+  const head = new THREE.Group(); head.position.y = 2.15; torso.add(head);
+  box(head, 1.5, 1.45, 1.45, SKIN, 0, 0.78, 0);
+  box(head, 1.62, 0.5, 1.6, HAIR, 0, 1.55, -0.02); box(head, 1.62, 1.5, 0.45, HAIR, 0, 0.85, -0.6); box(head, 0.2, 1.3, 1.55, HAIR, 0.78, 0.95, -0.05); box(head, 0.2, 1.3, 1.55, HAIR, -0.78, 0.95, -0.05);
+  box(head, 1.62, 0.25, 0.5, HAIR, 0, 1.38, 0.6); box(head, 1.4, 1.9, 0.5, HAIR, 0, -0.1, -0.65);
+  const fc = document.createElement('canvas'); fc.width = fc.height = 256; const tex = new THREE.CanvasTexture(fc); tex.colorSpace = THREE.SRGBColorSpace;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 1.42), new THREE.MeshBasicMaterial({ map: tex, transparent: true })); face.position.set(0, 0.72, 0.731); head.add(face);
+  return { g, body, torso, head, armL, armR, legL, legR, fc, tex };
+}
+const av = mkAvatar();
+// face: eyes, brows and mouth drawn on the front of the head
+function drawFace(fc, f) {
+  const c = fc.getContext('2d'); c.clearRect(0, 0, 256, 256); c.fillStyle = '#231a33'; c.strokeStyle = '#231a33'; c.lineCap = 'round'; c.lineJoin = 'round';
+  const ey = 112, ex = 52, open = f.blink ? 0.08 : f.eyeOpen;
+  for (const s of [-1, 1]) { const x = 128 + s * ex;
+    if (f.happyEyes) { c.lineWidth = 11; c.beginPath(); c.arc(x, ey + 10, 20, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); }
+    else { const h = 46 * open * f.eyeBig; c.beginPath(); c.roundRect(x - 15 * f.eyeBig, ey - h / 2, 30 * f.eyeBig, Math.max(4, h), 12); c.fill();
+      if (open > 0.4) { c.fillStyle = '#fff'; c.beginPath(); c.arc(x - 4 + f.look * 6, ey - h / 4, 6, 0, 7); c.fill(); c.fillStyle = '#231a33'; } }
+    c.lineWidth = 9; c.beginPath(); const by = ey - 42 - f.browUp * 10; c.moveTo(x - 20, by); c.lineTo(x + 20, by); c.stroke();
+    if (f.browTilt) { c.clearRect(x - 26, by - 14, 52, 26); c.beginPath(); const inner = by + f.browTilt * 12, outer = by - f.browTilt * 4; if (s < 0) { c.moveTo(x - 20, outer); c.lineTo(x + 20, inner); } else { c.moveTo(x - 20, inner); c.lineTo(x + 20, outer); } c.stroke(); }
+    if (f.smugBrow && s > 0) { c.clearRect(x - 26, by - 16, 52, 28); c.beginPath(); c.moveTo(x - 20, by - 6); c.lineTo(x + 20, by - 12); c.stroke(); } }
+  if (f.blush) { c.fillStyle = 'rgba(255,110,150,0.35)'; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(128 + s * 70, 158, 20, 11, 0, 0, 7); c.fill(); } c.fillStyle = '#231a33'; }
+  const my = 182, o = f.mouthOpen; c.lineWidth = 9;
+  if (f.mouth === 'O') { c.beginPath(); c.ellipse(128, my, 15 + o * 4, 18 + o * 6, 0, 0, 7); c.fill(); }
+  else if (f.mouth === 'flat') { c.beginPath(); c.moveTo(102, my); c.lineTo(154, my); c.stroke(); if (o > 0.1) { c.beginPath(); c.ellipse(128, my + 2, 20, 4 + o * 14, 0, 0, 7); c.fill(); } }
+  else if (f.mouth === 'smirk') { c.beginPath(); c.moveTo(104, my + 2); c.quadraticCurveTo(132, my + 8, 156, my - 10); c.stroke(); if (o > 0.1) { c.beginPath(); c.ellipse(130, my + 3, 18, 3 + o * 13, -0.15, 0, 7); c.fill(); } }
+  else if (f.mouth === 'wavy') { c.beginPath(); c.moveTo(100, my + 4); c.bezierCurveTo(112, my - 8, 122, my + 12, 132, my); c.bezierCurveTo(140, my - 8, 148, my + 8, 156, my); c.stroke(); }
+  else { const w = f.mouth === 'big' ? 34 : 28, d = f.mouth === 'big' ? 22 : 13; const op = Math.max(o, f.mouth === 'big' ? 0.55 : 0);
+    if (op > 0.08) { c.beginPath(); c.moveTo(128 - w, my - 6); c.quadraticCurveTo(128, my - 6 + 4, 128 + w, my - 6); c.quadraticCurveTo(128, my + d + op * 22, 128 - w, my - 6); c.fill(); c.fillStyle = '#ff7f9e'; c.beginPath(); c.ellipse(128, my + 4 + op * 10, 13, 4 + op * 5, 0, 0, 7); c.fill(); c.fillStyle = '#231a33'; }
+    else { c.beginPath(); c.moveTo(128 - w, my - 6); c.quadraticCurveTo(128, my + d, 128 + w, my - 6); c.stroke(); } }
+}
+const FACES = {
+  neutral: { mouth: 'smile', eyeOpen: 1, eyeBig: 1 }, happy: { mouth: 'smile', eyeOpen: 1, eyeBig: 1, browUp: 0.3 }, sweet: { mouth: 'smile', eyeOpen: 0.85, eyeBig: 1, blush: 1 },
+  excited: { mouth: 'big', eyeOpen: 1.1, eyeBig: 1.1, browUp: 0.8 }, laugh: { mouth: 'big', happyEyes: 1, blush: 1 }, deadpan: { mouth: 'flat', eyeOpen: 0.45, eyeBig: 1 },
+  smug: { mouth: 'smirk', eyeOpen: 0.6, eyeBig: 1, smugBrow: 1 }, shock: { mouth: 'O', eyeOpen: 1.2, eyeBig: 1.25, browUp: 1.4 }, worried: { mouth: 'wavy', eyeOpen: 1, eyeBig: 1, browTilt: -1, browUp: 0.4 },
+  stern: { mouth: 'flat', eyeOpen: 0.8, eyeBig: 1, browTilt: 1 }, dramatic: { mouth: 'O', eyeOpen: 1.15, eyeBig: 1.15, browUp: 1 }, think: { mouth: 'flat', eyeOpen: 1.05, eyeBig: 1.05, smugBrow: 1, browUp: 0.4, look: 1 },
+};
+// how Dalia's face answers the narrator (a beat after the line starts): she is the one being described
+const LISTEN = { neutral: 'neutral', happy: 'happy', sweet: 'sweet', excited: 'excited', smug: 'deadpan', deadpan: 'deadpan', worried: 'worried', stern: 'worried', dramatic: 'shock', laugh: 'laugh' };
+// ---- props per scene (simple block props next to her)
+const PROPS = {};
+function mkProps() {
+  TL.scenes.forEach((s, i) => { const g = new THREE.Group(), [sx, , sz] = SPOTS[i]; g.position.set(sx, 0, sz); world.add(g); PROPS[i] = g; const kind = s.prop;
+    if (kind === 'bars') { g.userData.bars = [[0x8ef0b0, 1], [0x9fc8ff, 0.95], [0xff9fb0, 0.25]].map(([c, h], j) => { const b = box(g, 1.6, 1, 1.6, c, -6.2 + j * 2.1, 0.5, -3.5); b.userData.h = h * 9; return b; }); }
+    if (kind === 'brain') { const q = new THREE.Group(); q.position.set(4.6, 8.4, -2); g.add(q); g.userData.spin = q;
+      for (const [x, y] of [[-1, 2], [0, 2.6], [1, 2], [1.2, 1], [0.3, 0.2], [0, -0.8]]) box(q, 0.9, 0.9, 0.9, 0xb98cff, x, y, 0); box(q, 0.9, 0.9, 0.9, 0xb98cff, 0, -2.4, 0); }
+    if (kind === 'stars') { g.userData.orbit = [0, 1, 2, 3, 4].map(j => { const b = box(g, 1, 1, 0.35, 0xffd04d, 0, 0, 0); b.userData.k = j; return b; }); }
+    if (kind === 'cloud') { const c = new THREE.Group(); c.position.set(0, 10.6, 0); g.add(c); g.userData.cloud = c;
+      for (const [x, y, s] of [[-1.6, 0, 2.2], [0.4, 0.5, 2.8], [2, 0, 2], [-0.4, -0.4, 2.2]]) box(c, s, s * 0.7, s * 0.8, 0x8c88a8, x, y, 0);
+      g.userData.drops = Array.from({ length: 14 }, (_, j) => box(g, 0.22, 0.5, 0.22, 0x7fb2ff, -2.6 + (j % 7) * 0.85, 9, (j % 2) * 0.6, { noShadow: true })); }
+    if (kind === 'laundry') { const C = [0xffffff, 0x9fc8ff, 0xffb3d1, 0xc8f0d8, 0xffe38a, 0xd9c8ff];
+      box(g, 3.2, 1.6, 2.4, 0xe6c79a, -5.2, 0.8, 0); for (let j = 0; j < 5; j++) box(g, 2.6, 0.4, 2, C[j], -5.2, 1.8 + j * 0.42, 0);
+      for (let j = 0; j < 9; j++) { const b = box(g, 1.8 + (j % 3) * 0.6, 0.35, 1.2, C[j % 6], 5.2 + (j % 3 - 1) * 1.2, 0.3 + Math.floor(j / 3) * 0.32, (j % 2 - 0.5) * 1.4); b.rotation.y = j * 0.9; b.rotation.z = (j % 3 - 1) * 0.2; } }
+    if (kind === 'frames') { for (const sx2 of [-5.6, 5.6]) { const f = new THREE.Group(); f.position.set(sx2, 0, -2.5); f.rotation.y = -Math.sign(sx2) * 0.35; g.add(f);
+        box(f, 0.3, 5.5, 0.3, 0xb07a52, 0, 2.75, -0.4); box(f, 3.4, 4.2, 0.35, 0xffd04d, 0, 6.2, 0); box(f, 2.8, 3.6, 0.38, 0xfff6e0, 0, 6.2, 0.02); box(f, 1, 1, 0.4, 0x6d5fa8, 0, 7, 0.05); box(f, 1.6, 1.4, 0.4, 0x6d5fa8, 0, 5.5, 0.05); } }
+    if (kind === 'quest') { box(g, 3, 2, 2, 0xb07a52, 5.4, 1, -1); box(g, 3.1, 0.8, 2.1, 0x9a6640, 5.4, 2.3, -1); box(g, 0.6, 0.8, 0.2, 0xffd04d, 5.4, 1.6, 0.05);
+      g.userData.coins = [0, 1, 2].map(j => box(g, 0.8, 0.8, 0.2, 0xffd04d, 5.4, 3, -1)); }
+    if (kind === 'trophy') { box(g, 2.4, 0.6, 2.4, 0x6d5fa8, -5.4, 0.3, -1); box(g, 0.7, 1.6, 0.7, 0xffd04d, -5.4, 1.4, -1); box(g, 2.2, 2, 2.2, 0xffd04d, -5.4, 3.2, -1); box(g, 0.5, 1.2, 0.5, 0xffd04d, -6.7, 3.4, -1); box(g, 0.5, 1.2, 0.5, 0xffd04d, -4.1, 3.4, -1);
+      g.userData.confetti = Array.from({ length: 30 }, (_, j) => box(g, 0.35, 0.35, 0.1, [0xff8cc6, 0xffe36a, 0x8ef0b0, 0x9fc8ff, 0xb98cff][j % 5], 0, 0, 0, { noShadow: true })); }
+    if (kind === 'spawn') { g.userData.poof = Array.from({ length: 14 }, (_, j) => box(g, 0.5, 0.5, 0.5, 0xffffff, 0, 0, 0, { noShadow: true })); }
+  }); }
+mkProps();
+function animProps(si, ts, t) { const g = PROPS[si], u = g.userData;
+  if (u.bars) u.bars.forEach((b, j) => { const h = Math.max(0.05, u.bars[j].userData.h * smooth((ts - 1.0 - j * 0.5) / 1.2)); b.scale.y = h; b.position.y = h / 2; });
+  if (u.spin) { u.spin.rotation.y = t * 1.2; u.spin.position.y = 8.4 + Math.sin(t * 2) * 0.3; }
+  if (u.orbit) u.orbit.forEach(b => { const a = t * 1.1 + b.userData.k * 1.2566; b.position.set(Math.sin(a) * 4.2, 6 + Math.sin(a * 2) * 0.6, Math.cos(a) * 4.2); b.rotation.set(0, a, Math.PI / 4); });
+  if (u.cloud) { u.cloud.position.x = Math.sin(t * 0.8) * 0.4; u.drops.forEach((d, j) => { const p = ((t * 1.3 + j * 0.37) % 1); d.position.y = 9.4 - p * 3.5; d.visible = p < 0.9; }); }
+  if (u.coins) u.coins.forEach((c, j) => { const p = ((ts * 0.6 + j / 3) % 1); c.position.set(5.4 + Math.sin(j * 2) * p * 1.5, 3 + p * 4, -1); c.rotation.y = t * 4 + j; c.visible = ts > 0.5; });
+  if (u.confetti) u.confetti.forEach((c, j) => { const p = ((ts * 0.25 + j / 30) % 1), a = j * 2.4; c.position.set(Math.sin(a) * (2 + j % 5), 14 - p * 14, -2 + Math.cos(a) * 3); c.rotation.set(t * 3 + j, t * 2, j); });
+  if (u.poof) u.poof.forEach((c, j) => { const p = clamp((ts - 1.05) / 0.8), a = j / 14 * Math.PI * 2; c.position.set(Math.cos(a) * (1 + p * 4), 0.4 + Math.sin(p * 3) * 1.2, Math.sin(a) * (1 + p * 4)); c.scale.setScalar(0.6 * (1 - p) + 0.001); c.visible = p > 0 && p < 1; });
+}
+// ---- body poses (arm angles x = forward/up, z = out to the side), blended in and out
+const POSE = {
+  idle: [[0, 0.08], [0, -0.08]], wave: [[0, 0.08], [0, -2.7]], power: [[-0.3, 2.5], [-0.3, -2.5]], shrug: [[-0.7, 0.75], [-0.7, -0.75]], head: [[-2.7, 0.5], [-2.7, -0.5]],
+  scratch: [[0, 0.08], [-2.8, -0.2]], chin: [[0, 0.1], [-2.0, 0.55]], point: [[0, 0.08], [-2.95, -0.25]], pump: [[0, 0.08], [-2.5, -0.35]], cheer: [[-3.0, 0.35], [-3.0, -0.35]],
+  hips: [[0.35, 0.55], [0.35, -0.55]], open: [[-0.8, 0.35], [-0.8, -0.35]], hand: [[0, 0.08], [-1.1, -0.15]],
+};
+const lines = TL.lines, scenes = TL.scenes;
+const kindOf = l => (l.card || '').split('|')[0];
+function plan(l) {   // what Dalia does on a line: [pose, face]. Her own lines: she acts. Narrator lines: she listens and reacts.
+  const k = kindOf(l), p = (l.card || '').split('|');
+  if (l.who === 'DALIA') return [{ shock: 'scratch', laugh: 'hips', deadpan: 'shrug', happy: l.li === 0 ? 'hand' : 'pump' }[l.emo] || 'hand', l.emo === 'shock' ? 'think' : l.emo];
+  if (k === 'power') return ['power', 'excited'];
+  if (k === 'debuff') return ['shrug', LISTEN[l.emo] || 'deadpan'];
+  if (k === 'stat') { const r = +p[2] / +p[3]; return [r >= 0.85 ? 'pump' : r <= 0.3 ? (p[1].startsWith('Lonel') ? 'open' : 'shrug') : 'idle', r <= 0.3 && !p[1].startsWith('Lonel') ? 'deadpan' : LISTEN[l.emo] || 'happy']; }
+  if (k === 'big' && p[1].startsWith('IQ')) return ['chin', 'smug'];
+  if (k === 'id' && p[2].startsWith('Level')) return ['cheer', 'excited'];
+  if (k === 'id') return ['wave', 'happy'];
+  if (k === 'famous') return ['open', LISTEN[l.emo] || 'happy'];
+  if (k === 'quest') return ['point', 'happy'];
+  if (k === 'title') return ['point', LISTEN[l.emo] || 'happy'];
+  if (k === 'list') return ['chin', LISTEN[l.emo] || 'happy'];
+  return ['idle', LISTEN[l.emo] || 'neutral'];
+}
+lines.forEach((l, i) => { l.li = l.i - scenes[l.scene].lines[0]; const [ps, fc] = plan(l); l.pose = ps; l.face = fc; });
+// ---- cameras, aimed at Dalia's head in each scene
+const camsFor = ([x, , z]) => { const T = [x, 5.3, z];
+  return { closeUp: SHOTS.closeUp(T, 13), pushIn: SHOTS.pushIn(T, 22, 14, { side: 2 }), lowAngle: SHOTS.lowAngle(T, 15), orbit: Object.assign(SHOTS.orbit([x, 4.6, z], 21, 17, -50, 40), { shake: 0.03 }),
+    zoomLens: SHOTS.zoomLens(T, 18, 20), dollySide: SHOTS.dolly([x + 8, 5.5, z + 20], [x - 3, 5.5, z + 18], [x, 4.6, z], [x, 5, z]), closeUp2: SHOTS.closeUp(T, 12, { roll: -3 }),
+    wide: SHOTS.wide([x, 4.5, z], 32), pan: SHOTS.pan([x + 9, 6.5, z + 20], [x - 5, 4.5, z], [x, 5, z]), crane: SHOTS.crane(T, 15, 30, 20), aerial: SHOTS.aerial([x, 0, z]),
+    dollyZoom: SHOTS.dollyZoom(T, 15, 40), pullBack: SHOTS.pullBack(T, 16, 48) }; };
+const CAMS = SPOTS.map(camsFor);
+const cuts = scenes.slice(1).map(s => s.start);
+// ---- captions (2 words at a time, numbers and key words in yellow)
+const KEY = /^(\d|one|two|three|four|five|nine|nineteen|twenty|zero|iq|eq|max|debuff|power|glitch|sales|health|mine)/i;
+const chunks = lines.map(l => { const w = l.text.split(/\s+/), out = []; for (let i = 0; i < w.length;) { const n = (w[i].length + (w[i + 1] || '').length > 11 || /[.,!?]$/.test(w[i])) ? 1 : 2; out.push(w.slice(i, i + n).join(' ')); i += n; }
+  const tot = out.reduce((a, c) => a + c.length + 2, 0); let acc = 0; return out.map(c => { const a = l.v0 + (l.v1 - l.v0) * acc / tot; acc += c.length + 2; return { a, b: l.v0 + (l.v1 - l.v0) * acc / tot, c, me: l.who === 'DALIA' }; }); });
+// ---- game cards
+function cardHTML(card, u) { const p = card.split('|'), k = p[0];
+  if (k === 'title') return `<div class="panel"><div class="t">${p[1]}</div>${p[2] ? `<div class="s">${p[2]}</div>` : ''}</div>`;
+  if (k === 'id') return `<div class="panel"><div class="k">player</div><div class="t">${p[1]}</div><div class="badge">${p[2]}</div></div>`;
+  if (k === 'big') return `<div class="panel gold"><div class="k">${p[1]}</div><div class="v" style="font-size:${p[2].length > 6 ? 58 : 78}px">${p[2]}</div><div class="s">${p[3]}</div></div>`;
+  if (k === 'note') return `<div class="panel"><div class="t" style="font-size:34px">${p[1]}</div><div class="s">${p[2]}</div></div>`;
+  if (k === 'stat') { const r = clamp(+p[2] / +p[3]), f = r * smooth(u / 0.9), cls = r <= 0.3 ? 'low' : r < 0.75 ? 'mid' : '';
+    const shown = (+p[2] % 1 ? (+p[2] * smooth(u / 0.9)).toFixed(1) : Math.round(+p[2] * smooth(u / 0.9)));
+    return `<div class="panel"><div class="k">${p[1]}</div><div class="v" style="font-size:64px">${shown}<span style="font-size:32px;color:#d9ccff;text-shadow:none"> / ${p[3]}</span></div><div class="bar"><div class="fill ${cls}" style="width:${(f * 100).toFixed(1)}%"></div></div></div>`; }
+  if (k === 'list') { const rows = p.slice(1).filter(Boolean); const head = rows.length === 3 && !/\d/.test(rows[0]) ? rows.shift() : '';
+    return `<div class="panel">${head ? `<div class="k">${head}</div>` : ''}${rows.map((r, j) => `<div class="row" style="opacity:${clamp((u - j * 0.5) / 0.25)}">${r}</div>`).join('')}</div>`; }
+  if (k === 'power') return `<div class="panel green"><div class="k">power ${p[1]} unlocked</div><div class="t">${p[2]}</div><div class="s">${p[3]}</div></div>`;
+  if (k === 'debuff') return `<div class="panel red"><div class="k">debuff ${p[1]}</div><div class="t">${p[2]}</div><div class="s">${p[3]}</div></div>`;
+  if (k === 'glitch') return `<div class="panel purple"><div class="k">glitch ${p[1]}</div><div class="t" style="font-size:36px">${p[2]}</div></div>`;
+  if (k === 'famous') return `<div class="panel gold"><div class="k">you have this in common with</div><div class="t">${p[1]}</div><div class="s">${p[2]}</div></div>`;
+  if (k === 'quest') return `<div class="panel gold"><div class="k">${p[1]}</div><div class="t" style="font-size:38px">${p[2]}</div></div>`;
+  return ''; }
+let lastCard = '';
+window.renderFrame = t => {
+  t = clamp(t, 0, TOTAL - 1e-3);
+  let si = 0; scenes.forEach((s, k) => { if (t >= s.start - 1e-6) si = k; }); const S = scenes[si], ts = t - S.start;
+  let shi = 0; S.shots.forEach((s, k) => { if (t >= s.t - 1e-6) shi = k; });
+  const st = S.shots[shi].t, en = shi + 1 < S.shots.length ? S.shots[shi + 1].t : S.end, cd = CAMS[si][S.shots[shi].name];
+  Object.entries(PROPS).forEach(([k, g]) => g.visible = +k === si); animProps(si, ts, t);
+  // Dalia's position, landing (first scene) and the line she is in / reacting to
+  const [sx, , sz] = SPOTS[si]; av.g.position.set(sx, 0, sz);
+  let drop = 0, squash = 0; if (si === 0) { const p = clamp((ts - 0.3) / 0.75); drop = (1 - p * p) * 14; squash = Math.exp(-Math.max(0, ts - 1.05) * 9) * (ts > 1.05 ? 1 : 0); }
+  av.g.position.y = drop; av.body.scale.set(1 + squash * 0.18, 1 - squash * 0.22, 1 + squash * 0.18);
+  const sl = S.lines.map(i => lines[i]); let cur = null; for (const l of sl) if (t >= l.v0 - 0.05) cur = l;
+  const spk = lines.find(l => t >= l.v0 - 0.05 && t <= l.v1 + 0.08), meTalk = spk && spk.who === 'DALIA';
+  let amp = 0; if (meTalk) { const e = spk.env, ix = Math.floor((t - spk.start) * 48); amp = e[clamp(ix, 0, e.length - 1)] ?? 0; }
+  // pose: blend from the previous line's pose to this line's pose (listeners react a beat late: 0.3 s)
+  const delay = cur && cur.who !== 'DALIA' ? 0.3 : 0.05, ci = cur ? sl.indexOf(cur) : -1, prev = ci > 0 ? sl[ci - 1] : null;
+  const poseNow = cur ? cur.pose : 'idle', posePrev = prev ? prev.pose : 'idle', bl = cur ? smooth((t - cur.v0 - delay) / 0.35) : 0;
+  const holdEnd = cur ? Math.max(cur.v1 + 0.6, cur.v0 + 2.2) : 0, relax = cur && !['idle', 'hips', 'open'].includes(poseNow) ? smooth((t - holdEnd) / 0.5) : 0;
+  const A = POSE[poseNow], B = POSE[posePrev], I = POSE.idle, mix = (j, q) => lerp(lerp(B[j][q], A[j][q], bl), I[j][q], relax);
+  let aL = [mix(0, 0), mix(0, 1)], aR = [mix(1, 0), mix(1, 1)];
+  const lt = cur ? t - cur.v0 : 0;
+  if (poseNow === 'wave') aR[1] += Math.sin(t * 11) * 0.3 * bl * (1 - relax);
+  if (poseNow === 'pump') aR[0] += Math.abs(Math.sin(t * 7)) * 0.4 * bl * (1 - relax);
+  if (poseNow === 'scratch') aR[1] += Math.sin(t * 14) * 0.12 * bl;
+  const breathe = Math.sin(t * 2.2) * 0.04;
+  av.armL.rotation.set(aL[0] + breathe, 0, aL[1] + breathe * 0.5); av.armR.rotation.set(aR[0] + breathe, 0, aR[1] - breathe * 0.5);
+  const jump = (poseNow === 'cheer' || poseNow === 'power') ? Math.abs(Math.sin(lt * 6)) * 0.6 * bl * (1 - relax) : 0, bounce = (cur && cur.face === 'laugh') ? Math.abs(Math.sin(t * 12)) * 0.12 * bl : 0;
+  av.body.position.y = jump + bounce + Math.sin(t * 2.2) * 0.03 + (poseNow === 'shrug' ? 0.08 * bl * (1 - relax) : 0);
+  av.legL.rotation.x = 0; av.legR.rotation.x = 0; if (drop > 0.1) { av.legL.rotation.x = -0.4; av.legR.rotation.x = 0.4; av.armL.rotation.z = 1.2; av.armR.rotation.z = -1.2; }
+  // head: small nods on sweet/happy listening, looks at the laundry piles and the picture frames, looks around when lost
+  let yaw = 0, pitch = 0, look = 0;
+  if (cur && cur.who !== 'DALIA' && ['sweet', 'happy'].includes(cur.face)) pitch = Math.max(0, Math.sin((t - cur.v0 - 0.4) * 5)) * 0.12 * (t - cur.v0 > 0.4 && t - cur.v0 < 1.7 ? 1 : 0);
+  if (S.prop === 'laundry' && cur && ci === 2) { const half = (cur.v0 + cur.v1) / 2; yaw = t < half ? 0.55 * smooth((t - cur.v0) / 0.3) : -0.55 * smooth((t - half) / 0.3); look = yaw > 0 ? 1 : -1; }
+  if (S.prop === 'frames' && cur && cur.pose === 'open') { const s = (ci % 2 ? -1 : 1); yaw = 0.45 * s * smooth((t - cur.v0 - 0.3) / 0.3) * (1 - smooth((t - cur.v0 - 1.6) / 0.4)); look = s; }
+  if (cur && cur.face === 'think' && cur.who === 'DALIA') { yaw = Math.sin((t - cur.v0) * 3) * 0.4; }
+  av.head.rotation.set(-pitch, yaw, poseNow === 'chin' ? 0.12 * bl * (1 - relax) : 0);
+  av.torso.rotation.z = poseNow === 'hips' ? Math.sin(t * 2) * 0.03 : 0;
+  // face
+  const fname = cur ? (t - cur.v0 > delay ? cur.face : (prev ? prev.face : 'neutral')) : (si === 0 ? 'happy' : 'neutral');
+  const F = Object.assign({ mouth: 'smile', eyeOpen: 1, eyeBig: 1, browUp: 0, browTilt: 0, look: 0 }, FACES[fname] || FACES.neutral);
+  F.mouthOpen = meTalk ? clamp(amp * 1.1) : 0; if (look) F.look = look; F.blink = !F.happyEyes && ((t + 0.37 * si) % 3.4) < 0.12;
+  drawFace(av.fc, F); av.tex.needsUpdate = true;
+  sun.position.set(sx - 8, 22, sz + 18); sun.target.position.set(sx, 3, sz);
+  // camera with whip-pans between scenes
+  const wp = whipPan(t, cuts); applyCam(camera, evalCam(cd, (t - st) / (en - st), t, st, si === 0 && shi === 0), W / H, wp.yaw);
+  renderer.domElement.style.filter = wp.blur > 0.3 ? `blur(${wp.blur.toFixed(1)}px)` : ''; $('flash').style.opacity = wp.flash.toFixed(3);
+  renderer.render(scene, camera);
+  // card: the last card shown in this scene so far
+  let card = '', cs = 0; for (const l of sl) if (l.card && t >= l.v0 - 0.1) { card = l.card; cs = l.v0 - 0.1; }
+  const out = smooth((S.end - 0.25 - t) / 0.25), u = t - cs;
+  $('card').innerHTML = card ? cardHTML(card, u) : ''; $('card').style.opacity = card ? (smooth(u / 0.2) * out).toFixed(3) : 0;
+  $('card').style.transform = `scale(${(0.82 + 0.18 * smooth(u / 0.25) + 0.04 * Math.sin(clamp(u / 0.35) * Math.PI)).toFixed(3)})`;
+  // captions
+  let cc = null; for (const L of chunks) for (const k of L) if (t >= k.a && t < k.b + 0.04) cc = k;
+  $('cap').className = cc && cc.me ? 'ov me' : 'ov';
+  $('cap').innerHTML = cc ? cc.c.split(' ').map(w => KEY.test(w.replace(/[^a-z0-9]/gi, '')) ? `<b>${w}</b>` : w).join(' ') : '';
+  $('fade').style.opacity = clamp((t - (TOTAL - 0.7)) / 0.6).toFixed(3);
+};
+window.renderFrame(0.5); window.ready = true;
+</script></body></html>
