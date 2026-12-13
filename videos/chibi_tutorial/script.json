@@ -1,0 +1,16 @@
+[
+ {"step":"title","text":"Let's draw a cute chibi girl!","emo":"happy"},
+ {"step":"sketch_head","text":"Sketch a big round head in pencil.","emo":"neutral"},
+ {"step":"sketch_body","text":"Chibi rule: the head is almost half her height.","emo":"neutral"},
+ {"step":"ink","text":"Ink the outline with a dark brown pen.","emo":"neutral"},
+ {"step":"erase","text":"Let it dry, then erase the pencil.","emo":"neutral"},
+ {"step":"skin","text":"Fill her skin with a light peach.","emo":"neutral"},
+ {"step":"hair","text":"Color the hair a warm brown.","emo":"neutral"},
+ {"step":"clothes","text":"Black shirt, blue jeans.","emo":"neutral"},
+ {"step":"shoes","text":"Shoes are black on top, with white soles.","emo":"neutral"},
+ {"step":"eyes","text":"Big brown eyes, and thick dark brows.","emo":"neutral"},
+ {"step":"hair_detail","text":"Add darker strands to the hair.","emo":"neutral"},
+ {"step":"shade","text":"A little shading on the skin and jeans.","emo":"neutral"},
+ {"step":"cheeks","text":"Pink cheeks and a happy smile.","emo":"happy"},
+ {"step":"done","text":"And she's done. So cute!","emo":"happy"}
+]

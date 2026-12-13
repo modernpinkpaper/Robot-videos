@@ -2,6 +2,7 @@
 <html><head><meta charset="utf-8"><title>Hip flexor stretch</title>
 <style>html,body{margin:0;background:#222}canvas{display:block}</style></head>
 <body><canvas id="c" width="576" height="1024"></canvas>
+<script src="work/timeline.js"></script>
 <script>
 // Simple 2D stretch demo. Side view, character faces right (+x).
 const W = 576, H = 1024, G = 800;               // G = floor line
@@ -271,86 +272,98 @@ function track(keys, t) {
 }
 
 // ---------- scenes ----------
-// each: dur, draw(t) where t is local seconds. cam: [focusX, focusY, zoomStart, zoomEnd]
-const SCENES = [
-  { dur: 3.0, bench: null, cam: [288, 560, 1.0, 1.06],
-    draw: t => { drawPerson(wave(t * 7)); header(0, 'HIP FLEXOR ROUTINE', 'Just the moves. No talking.', clamp(t * 3, 0, 1)); footer('Test  ·  3 stretches  ·  Retest'); } },
-  { dur: 7.0, bench: benchT, cam: [330, 560, 1.0, 1.14],
-    draw: t => {
-      const P = track([[0, lie([440, 520], START_FAR, 'calm', -10, false)], [1.4, lie([404, 520], TIGHT, 'strain', -25)], [7, lie([400, 516], TIGHT, 'strain', -25)]], t);
+// Timing comes from the voice-over (work/timeline.js -> window.TL). Each scene: draw(t, S) with S.dur and S.lines.
+const lineT = (S, i) => (S.lines[i] ? S.lines[i].start : S.dur);
+function cue(S, t) {           // the line being spoken (or the last one), with a fade-in
+  let i = 0; for (let j = 0; j < S.lines.length; j++) if (t >= S.lines[j].start - 0.15) i = j;
+  return [S.lines[i].text, clamp((t - S.lines[i].start + 0.15) * 4, 0, 1), i];
+}
+const reachArm = (lean, up) => ({ rel: lerpV([30, 66], [-30 - lean * 2.4, -116], up), bend: up > 0.5 ? 1 : 1 });
+const kneelR = (push, lean, face, up) => { const p = kneel(push, lean, face); p.arms.near = reachArm(lean, up); return p; };
+function holdKeys(keys, from, pose, dur, breathe) {   // gentle breathing while holding
+  for (let x = from + 1.2; x < dur; x += 1.6) keys.push([x, breathe(Math.round((x - from) / 1.6) % 2)]);
+  return keys;
+}
+function glute(J, a) {
+  if (a <= 0) return; const c = add(add(J.hip, J.f, -20), J.u, -4);
+  ctx.globalAlpha = a; ctx.strokeStyle = '#ffd400'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.ellipse(c[0], c[1], 40, 30, 0, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+}
+const SCENE_DEFS = {
+  intro: { bench: null, cam: [288, 560, 1.0, 1.06],
+    draw: (t, S) => { drawPerson(wave(t * 7)); const [c, a] = cue(S, t); header(0, 'HIP FLEXOR ROUTINE', c, a); footer('Test  ·  3 stretches  ·  Retest'); } },
+  test: { bench: benchT, cam: [330, 560, 1.0, 1.14],
+    draw: (t, S) => {
+      const h = lineT(S, 1);
+      const P = track([[0, lie([440, 520], START_FAR, 'calm', -10, false)], [h, lie([440, 520], START_FAR, 'calm', -10, false)], [h + 1.2, lie([404, 520], TIGHT, 'strain', -25)], [S.dur, lie([400, 516], TIGHT, 'strain', -25)]], t);
       const J = drawPerson(P);
-      if (t > 1.8) {
-        const a = clamp((t - 1.8) * 3, 0, 1);
-        ctx.globalAlpha = a; dashed([J.hip[0] - 10, J.hip[1]], [J.hip[0] + 150, J.hip[1]], '#ff4f7a'); ctx.globalAlpha = 1;
-      }
-      header(1, 'THE TEST', t < 3.6 ? 'Lie on a bench. Hug one knee to your chest.' : 'Let the other leg hang. Does the knee drop below the hip?', clamp((t % 3.6) * 3, 0, 1));
-      if (t > 4.4) footer('Knee stays up = tight hip flexors', '#ff4f7a');
+      const d = lineT(S, 3);
+      if (t > d) { ctx.globalAlpha = clamp((t - d) * 3, 0, 1); dashed([J.hip[0] - 10, J.hip[1]], [J.hip[0] + 150, J.hip[1]], '#ff4f7a'); ctx.globalAlpha = 1; }
+      const [c, a, i] = cue(S, t); header(1, 'THE TEST', c, a);
+      if (i === 2) footer('Low back stays flat on the bench');
+      if (i >= 3) footer('Knee stays up = tight hip flexors', '#ff4f7a');
     } },
-  { dur: 11.0, bench: null, cam: [300, 640, 1.08, 1.2],
-    draw: t => {
-      const keys = [[0, lungeDown(0)], [1.2, lungeDown(1)]];
-      let tt = 1.6, reps = 0;
-      const repT = [];
-      while (tt < 10.4) { keys.push([tt + 0.7, lungeUp()]); keys.push([tt + 1.1, lungeUp()]); keys.push([tt + 1.8, lungeDown(1)]); repT.push(tt + 1.1); tt += 2.1; }
-      const P = track(keys, t);
-      const J = drawPerson(P);
-      for (const r of repT) if (t > r) reps++;
-      // arrows under the back knee while lifting
+  lift: { bench: null, cam: [300, 640, 1.08, 1.2],
+    draw: (t, S) => {
+      const st = lineT(S, 0) + 0.2, sink = lineT(S, 1), go = lineT(S, 2);
+      const keys = [[0, kneel(0, 0, 'calm')], [st + 1.0, lungeDown(0)], [Math.max(st + 1.1, sink), lungeDown(0)], [Math.max(st + 1.1, sink) + 1.0, lungeDown(1)]];
+      let tt = Math.max(go, keys[3][0]); const repT = [];
+      while (tt + 1.8 < S.dur) { keys.push([tt + 0.8, lungeUp()]); keys.push([tt + 1.2, lungeUp()]); keys.push([tt + 2.0, lungeDown(1)]); repT.push(tt + 1.2); tt += 2.3; }
+      const P = track(keys, t); const J = drawPerson(P);
+      let reps = 0; for (const r of repT) if (t > r) reps++;
       const kneeUp = clamp((G - 26 - J.nearKnee[1]) / 18, 0, 1);
-      if (kneeUp > 0.2) chevrons([[[J.nearKnee[0], J.nearKnee[1] + 34], 0], [[J.nearKnee[0], J.nearKnee[1] + 54], 0]], kneeUp);
-      const cues = ['Hands down. Push your hips low.', 'Back toes stay planted.', 'Lift the back knee off the floor...', '...then sink the hip back down.'];
-      const ci = Math.min(3, Math.floor(t / 2.75));
-      header(2, 'KNEE LIFTS', cues[ci], clamp((t - ci * 2.75) * 3, 0, 1));
-      counter(reps);
-      footer('10 reps (30 if advanced)  ·  both sides');
+      if (kneeUp > 0.2 && t > go) chevrons([[[J.nearKnee[0], J.nearKnee[1] + 34], 0], [[J.nearKnee[0], J.nearKnee[1] + 54], 0]], kneeUp);
+      const [c, a, i] = cue(S, t); header(2, 'KNEE LIFTS', c, a);
+      if (t > go) counter(reps);
+      if (i === 3) footer('Slow  ·  low back does not sag', '#ff4f7a'); else footer('10 reps (30 if advanced)  ·  both sides');
     } },
-  { dur: 9.5, bench: null, cam: [300, 600, 1.05, 1.16],
-    draw: t => {
-      const keys = [[0, kneel(0, 0, 'calm')]];
-      let tt = 0.8;
-      for (let i = 0; i < 3; i++) { keys.push([tt + 1.0, kneel(1, 24, 'strain')]); keys.push([tt + 2.0, kneel(1, 26, 'strain')]); keys.push([tt + 2.8, kneel(0.2, 4, 'calm')]); tt += 2.8; }
-      const P = track(keys, t);
-      const J = drawPerson(P);
+  push: { bench: null, cam: [300, 600, 1.05, 1.16],
+    draw: (t, S) => {
+      const g = lineT(S, 1), go = lineT(S, 2);
+      const keys = [[0, kneel(0, 0, 'calm')], [go, kneel(0, 0, 'calm')], [go + 1.4, kneel(1, 24, 'strain')]];
+      holdKeys(keys, go + 1.4, null, S.dur, b => kneel(1, b ? 21 : 26, 'strain'));
+      const P = track(keys, t); const J = drawPerson(P);
+      glute(J, t > g ? clamp((t - g) * 3, 0, 1) * (t < go + 2 ? 1 : clamp((go + 3 - t), 0, 1)) : 0);
       const k = clamp((J.hip[0] - 286) / 16, 0, 1);
       chevrons([[add(J.farKnee, [34, -4]), Math.PI / 2], [add(J.farKnee, [54, -4]), Math.PI / 2]], k);
-      // arrows from front of back hip up to the belly
-      const pts = [];
-      for (let i = 0; i < 4; i++) { const p = add(add(J.hip, J.u, -10 + i * 26), J.f, 40 - i * 2); pts.push([p, rad(P.torso)]); }
-      chevrons(pts, k);
-      const cues = ['Kneel. Hand on your front knee.', 'Push that knee forward and lean back.', 'Feel it from the hip up into the abs.'];
-      const ci = Math.min(2, Math.floor(t / 3.2));
-      header(3, 'KNEE PUSH + LEAN', cues[ci], clamp((t - ci * 3.2) * 3, 0, 1));
-      footer('Front of the body  ·  both sides');
+      const f = lineT(S, 3);
+      if (t > f) { const pts = []; for (let i = 0; i < 4; i++) { const p = add(add(J.hip, J.u, -10 + i * 26), J.f, 40 - i * 2); pts.push([p, rad(P.torso)]); } chevrons(pts, clamp((t - f) * 3, 0, 1)); }
+      const [c, a, i] = cue(S, t); header(3, 'KNEE PUSH + LEAN', c, a);
+      if (i === 0) footer('Pad under the knee');
+      else if (i === 1) footer('Squeeze the back glute');
+      else if (i === 5) footer('Pinching in the hip? Ease off', '#ff4f7a');
+      else if (i === 4) footer('Hold 20–30 sec  ·  both sides', '#2fbf71');
+      else footer('Front knee forward, lean back');
     } },
-  { dur: 2.4, bench: null, cam: [288, 640, 1.0, 1.04],
-    draw: t => { drawPerson(sit()); header(0, 'REST', 'Shake it out. One more set to go.', clamp(t * 3, 0, 1)); } },
-  { dur: 8.5, bench: null, cam: [300, 560, 1.0, 1.12],
-    draw: t => {
-      const keys = [[0, kneel(0, 0, 'calm', 'reach')], [1.0, kneel(0.6, 4, 'calm', 'reach')]];
-      let tt = 1.0;
-      for (let i = 0; i < 3; i++) { keys.push([tt + 1.1, kneel(1, 28, 'strain', 'reach')]); keys.push([tt + 1.9, kneel(1, 30, 'strain', 'reach')]); keys.push([tt + 2.5, kneel(0.6, 6, 'calm', 'reach')]); tt += 2.5; }
-      const P = track(keys, t);
-      const J = drawPerson(P);
+  rest: { bench: null, cam: [288, 640, 1.0, 1.04],
+    draw: (t, S) => { drawPerson(sit()); const [c, a] = cue(S, t); header(0, 'REST', c, a); } },
+  reach: { bench: null, cam: [300, 560, 1.0, 1.12],
+    draw: (t, S) => {
+      const up = lineT(S, 1), lean = lineT(S, 2);
+      const keys = [[0, kneelR(0, 0, 'calm', 0)], [up, kneelR(0, 0, 'calm', 0)], [up + 1.2, kneelR(0.6, 4, 'calm', 1)], [Math.max(lean, up + 1.3), kneelR(0.6, 4, 'calm', 1)], [Math.max(lean, up + 1.3) + 1.4, kneelR(1, 28, 'strain', 1)]];
+      holdKeys(keys, keys[4][0], null, S.dur, b => kneelR(1, b ? 25 : 30, 'strain', 1));
+      const P = track(keys, t); const J = drawPerson(P);
       const k = clamp((-P.torso - 6) / 20, 0, 1);
-      const pts = [];
-      for (let i = 0; i < 4; i++) { const p = add(add(J.hip, J.u, -6 + i * 30), J.f, 40 - i * 2); pts.push([p, rad(P.torso)]); }
+      const pts = []; for (let i = 0; i < 4; i++) { const p = add(add(J.hip, J.u, -6 + i * 30), J.f, 40 - i * 2); pts.push([p, rad(P.torso)]); }
       chevrons(pts, k);
-      const cues = ['Same kneel. Back-leg arm goes up.', 'Reach up and back. Lean away.'];
-      const ci = Math.min(1, Math.floor(t / 4));
-      header(4, 'REACH + LEAN', cues[ci], clamp((t - ci * 4) * 3, 0, 1));
-      footer('Hold, breathe  ·  both sides');
+      const [c, a, i] = cue(S, t); header(4, 'REACH + LEAN', c, a);
+      if (i === 2) footer('Ribs down  ·  don’t crank the low back', '#ff4f7a');
+      else if (i === 3) footer('Hold 20–30 sec  ·  both sides', '#2fbf71');
+      else footer('Arm on the back-leg side');
     } },
-  { dur: 7.0, bench: benchT, cam: [330, 560, 1.0, 1.14],
-    draw: t => {
-      const P = track([[0, lie([440, 520], START_FAR, 'calm', -10, false)], [1.4, lie([404, 520], TIGHT, 'calm', -25)], [3.2, lie([400, 516], LOOSE, 'happy', -25)], [7, lie([400, 516], LOOSE, 'happy', -25)]], t);
+  retest: { bench: benchT, cam: [330, 560, 1.0, 1.14],
+    draw: (t, S) => {
+      const d = lineT(S, 1);
+      const P = track([[0, lie([440, 520], START_FAR, 'calm', -10, false)], [1.2, lie([404, 520], TIGHT, 'calm', -25)], [Math.max(d, 1.3), lie([404, 520], TIGHT, 'calm', -25)], [Math.max(d, 1.3) + 1.6, lie([400, 516], LOOSE, 'happy', -25)], [S.dur, lie([400, 516], LOOSE, 'happy', -25)]], t);
       const J = drawPerson(P);
-      if (t > 1.6) { ctx.globalAlpha = clamp((t - 1.6) * 3, 0, 1); dashed([J.hip[0] - 10, J.hip[1]], [J.hip[0] + 150, J.hip[1]], '#2fbf71'); ctx.globalAlpha = 1; }
-      if (t > 3.3) chevrons([[[J.farKnee[0] + 26, J.farKnee[1] - 40], Math.PI], [[J.farKnee[0] + 26, J.farKnee[1] - 62], Math.PI]], clamp((t - 3.3) * 3, 0, 1));
-      header(5, 'RETEST', t < 3.4 ? 'Do the test again.' : 'The knee drops lower now!', clamp((t % 3.4) * 3, 0, 1));
-      if (t > 4.2) footer('Do it often to make it last', '#2fbf71');
+      if (t > 1.2) { ctx.globalAlpha = clamp((t - 1.2) * 3, 0, 1); dashed([J.hip[0] - 10, J.hip[1]], [J.hip[0] + 150, J.hip[1]], '#2fbf71'); ctx.globalAlpha = 1; }
+      if (t > d + 1.2) chevrons([[[J.farKnee[0] + 26, J.farKnee[1] - 40], Math.PI], [[J.farKnee[0] + 26, J.farKnee[1] - 62], Math.PI]], clamp((t - d - 1.2) * 3, 0, 1));
+      const [c, a, i] = cue(S, t); header(5, 'RETEST', c, a);
+      if (i >= 2) footer('A few times a week to keep it', '#2fbf71');
     } },
-];
-const TOTAL = SCENES.reduce((s, x) => s + x.dur, 0);
+};
+const SCENES = window.TL.scenes.map(s => Object.assign({ dur: s.dur, lines: s.lines }, SCENE_DEFS[s.id]));
+const TOTAL = window.TL.total;
 
 function frame(time) {
   let t0 = 0, si = 0;
@@ -371,7 +384,7 @@ function frame(time) {
   window.header = (...a) => ui.push(() => realHeader(...a));
   window.footer = (...a) => ui.push(() => realFooter(...a));
   window.counter = (...a) => ui.push(() => realCounter(...a));
-  S.draw(t);
+  S.draw(t, S);
   window.header = realHeader; window.footer = realFooter; window.counter = realCounter;
   ctx.restore();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
