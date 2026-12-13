@@ -7,216 +7,216 @@
     {
      "text": "Tight hips? Here's a quick test and three stretches.",
      "start": 0.3,
-     "end": 4.349,
+     "end": 4.717,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l00.wav",
      "abs": 0.3
     }
    ],
-   "dur": 5.099
+   "dur": 5.467
   },
   {
    "id": "test",
-   "start": 5.099,
+   "start": 5.467,
    "lines": [
     {
      "text": "First, the test. Lie back on a bench, hips at the edge.",
      "start": 0.3,
-     "end": 5.036,
+     "end": 4.719,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l01.wav",
-     "abs": 5.399
+     "abs": 5.767
     },
     {
      "text": "Hug one knee to your chest.",
-     "start": 5.386,
-     "end": 7.535,
+     "start": 5.069,
+     "end": 6.866,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l02.wav",
-     "abs": 10.485
+     "abs": 10.536
     },
     {
      "text": "Let the other leg hang. Keep your low back flat.",
-     "start": 7.885,
-     "end": 11.775,
+     "start": 7.216,
+     "end": 11.461,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l03.wav",
-     "abs": 12.984
+     "abs": 12.683
     },
     {
      "text": "If that knee stays above your hip, your hip flexors are tight.",
-     "start": 12.125,
-     "end": 16.161,
+     "start": 11.811,
+     "end": 15.672,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l04.wav",
-     "abs": 17.224
+     "abs": 17.278
     }
    ],
-   "dur": 17.311
+   "dur": 16.822
   },
   {
    "id": "lift",
-   "start": 22.41,
+   "start": 22.289,
    "lines": [
     {
      "text": "Next, knee lifts. Step into a low lunge, hands on the floor.",
      "start": 0.3,
-     "end": 5.579,
+     "end": 4.851,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l05.wav",
-     "abs": 22.71
+     "abs": 22.589
     },
     {
      "text": "Push your hips down. Back toes stay planted.",
-     "start": 5.929,
-     "end": 9.934,
+     "start": 5.201,
+     "end": 8.793,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l06.wav",
-     "abs": 28.339
+     "abs": 27.49
     },
     {
      "text": "Lift the back knee off the floor... then sink the hip back down.",
-     "start": 10.284,
-     "end": 15.323,
+     "start": 9.143,
+     "end": 14.054,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l07.wav",
-     "abs": 32.694
+     "abs": 31.432
     },
     {
      "text": "Go slow, and don't let your low back sag.",
-     "start": 15.673,
-     "end": 19.086,
+     "start": 14.404,
+     "end": 17.43,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l08.wav",
-     "abs": 38.083
+     "abs": 36.693
     },
     {
      "text": "Ten reps per side. Thirty if you're advanced.",
-     "start": 19.436,
-     "end": 23.676,
+     "start": 17.78,
+     "end": 21.827,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l09.wav",
-     "abs": 41.846
+     "abs": 40.069
     }
    ],
-   "dur": 26.026
+   "dur": 24.177
   },
   {
    "id": "push",
-   "start": 48.436,
+   "start": 46.466,
    "lines": [
     {
      "text": "Now kneel on one knee. Pad it if the floor is hard.",
      "start": 0.3,
-     "end": 4.93,
+     "end": 4.094,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l10.wav",
-     "abs": 48.736
+     "abs": 46.766
     },
     {
      "text": "Squeeze the glute of your back leg.",
-     "start": 5.28,
-     "end": 7.539,
+     "start": 4.444,
+     "end": 6.477,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l11.wav",
-     "abs": 53.716
+     "abs": 50.91
     },
     {
      "text": "Push your front knee forward and lean back a little.",
-     "start": 7.889,
-     "end": 10.793,
+     "start": 6.827,
+     "end": 9.72,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l12.wav",
-     "abs": 56.325
+     "abs": 53.293
     },
     {
      "text": "You should feel it from the hip up into your belly.",
-     "start": 11.143,
-     "end": 14.34,
+     "start": 10.07,
+     "end": 13.238,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l13.wav",
-     "abs": 59.579
+     "abs": 56.536
     },
     {
      "text": "Hold twenty to thirty seconds. Keep breathing.",
-     "start": 14.69,
-     "end": 19.14,
+     "start": 13.588,
+     "end": 18.103,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l14.wav",
-     "abs": 63.126
+     "abs": 60.054
     },
     {
      "text": "If you feel pinching in the hip, ease off.",
-     "start": 19.49,
-     "end": 22.437,
+     "start": 18.453,
+     "end": 21.041,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l15.wav",
-     "abs": 67.926
+     "abs": 64.919
     }
    ],
-   "dur": 24.287
+   "dur": 22.891
   },
   {
    "id": "rest",
-   "start": 72.723,
+   "start": 69.357,
    "lines": [
     {
      "text": "Switch sides, then take a short rest.",
      "start": 0.3,
-     "end": 3.03,
+     "end": 2.734,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l16.wav",
-     "abs": 73.023
+     "abs": 69.657
     }
    ],
-   "dur": 3.98
+   "dur": 3.684
   },
   {
    "id": "reach",
-   "start": 76.703,
+   "start": 73.041,
    "lines": [
     {
      "text": "Last set. Same kneel.",
      "start": 0.3,
-     "end": 2.933,
+     "end": 3.229,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l17.wav",
-     "abs": 77.003
+     "abs": 73.341
     },
     {
      "text": "Raise the arm on your back leg's side.",
-     "start": 3.283,
-     "end": 5.965,
+     "start": 3.579,
+     "end": 6.256,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l18.wav",
-     "abs": 79.986
+     "abs": 76.62
     },
     {
      "text": "Reach up and slightly back. Keep your ribs down.",
-     "start": 6.315,
-     "end": 10.097,
+     "start": 6.606,
+     "end": 10.191,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l19.wav",
-     "abs": 83.018
+     "abs": 79.647
     },
     {
      "text": "Hold twenty to thirty seconds, then switch sides.",
-     "start": 10.447,
-     "end": 14.522,
+     "start": 10.541,
+     "end": 14.457,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l20.wav",
-     "abs": 87.15
+     "abs": 83.582
     }
    ],
-   "dur": 16.372
+   "dur": 16.307
   },
   {
    "id": "retest",
-   "start": 93.075,
+   "start": 89.348,
    "lines": [
     {
      "text": "Now do the test again.",
      "start": 0.3,
-     "end": 2.385,
+     "end": 1.992,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l21.wav",
-     "abs": 93.375
+     "abs": 89.648
     },
     {
      "text": "Your knee should drop lower.",
-     "start": 2.735,
-     "end": 4.691,
+     "start": 2.342,
+     "end": 3.811,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l22.wav",
-     "abs": 95.81
+     "abs": 91.69
     },
     {
      "text": "It fades at first. Do this a few times a week to keep it.",
-     "start": 5.041,
-     "end": 10.136,
+     "start": 4.161,
+     "end": 8.772,
      "wav": "/home/user/Robot-videos/videos/hip_stretch/work/l23.wav",
-     "abs": 98.116
+     "abs": 93.509
     }
    ],
-   "dur": 11.686
+   "dur": 10.322
   }
  ],
- "total": 105.261
+ "total": 100.17
 }
