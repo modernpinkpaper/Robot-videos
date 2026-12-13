@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Single leg RDL follow-along</title>
+<style>html,body{margin:0;background:#222}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="work/timeline.js"></script>
+<script>
+// Simple 2D stretch demo. Side view, character faces right (+x).
+const W = 576, H = 1024, G = 800;               // G = floor line
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const L = { thigh: 80, shin: 76, foot: 30, torso: 112, up: 60, fore: 58, head: 42 };
+const COL = {
+  skin: '#f2c4a0', skinD: '#dca886', top: '#f4a0c4', topD: '#dd85ab', pants: '#56659a', pantsD: '#44527f',
+  shoe: '#ffffff', shoeD: '#e6e0ee', sole: '#8a7fa0', hair: '#3a2618', ink: '#2a1a2e', blush: '#ff8fb0',
+  bg1: '#fde7f0', bg2: '#e6e8ff', floor: '#f6d9e6', floorLine: '#eec3d6', bench: '#b9a6f0', benchD: '#9b86d8'
+};
+const rad = d => d * Math.PI / 180;
+const dirA = a => [Math.sin(rad(a)), Math.cos(rad(a))];          // 0 = down, 90 = right, 180 = up
+const add = (p, v, s = 1) => [p[0] + v[0] * s, p[1] + v[1] * s];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+
+function lerpV(a, b, k) {
+  if (typeof a === 'number') return a + (b - a) * k;
+  if (typeof a === 'string' || typeof a === 'boolean') return k < 0.5 ? a : b;
+  if (Array.isArray(a)) return a.map((v, i) => lerpV(v, b[i], k));
+  const o = {}; for (const key in a) o[key] = key in b ? lerpV(a[key], b[key], k) : a[key];
+  for (const key in b) if (!(key in a)) o[key] = b[key];
+  return o;
+}
+// 2-bone IK. s = -1 bends the knee forward (legs), +1 bends the elbow back (arms)
+function ik(root, tgt, l1, l2, s) {
+  const dx = tgt[0] - root[0], dy = tgt[1] - root[1];
+  let d = Math.hypot(dx, dy); const Lc = clamp(d, Math.abs(l1 - l2) + 1, l1 + l2 - 0.5);
+  const base = Math.atan2(dy, dx);
+  const a = Math.acos(clamp((l1 * l1 + Lc * Lc - l2 * l2) / (2 * l1 * Lc), -1, 1));
+  const mid = [root[0] + l1 * Math.cos(base + s * a), root[1] + l1 * Math.sin(base + s * a)];
+  const end = [root[0] + Lc * Math.cos(base), root[1] + Lc * Math.sin(base)];
+  return [mid, end];
+}
+
+// ---------- solve a pose into joint points ----------
+function solve(P) {
+  const J = {};
+  J.hip = P.hip;
+  const u = [Math.sin(rad(P.torso)), -Math.cos(rad(P.torso))];  // up along torso
+  const f = [Math.cos(rad(P.torso)), Math.sin(rad(P.torso))];   // facing direction
+  J.u = u; J.f = f;
+  J.sh = add(P.hip, u, L.torso);
+  J.headAng = P.torso + (P.headTilt || 0);
+  const hu = [Math.sin(rad(J.headAng)), -Math.cos(rad(J.headAng))];
+  J.headC = add(add(J.sh, u, 10), hu, L.head + 4);
+  J.belly = add(add(P.hip, u, 52), f, 30);
+  for (const side of ['near', 'far']) {
+    const lg = P.legs[side];
+    let knee, ankle;
+    if (lg.fk) { knee = add(P.hip, dirA(lg.fk[0]), L.thigh); ankle = add(knee, dirA(lg.fk[1]), L.shin); }
+    else[knee, ankle] = ik(P.hip, lg.ankle, L.thigh, L.shin, -1);
+    J[side + 'Knee'] = knee; J[side + 'Ankle'] = ankle;
+    J[side + 'Toe'] = add(ankle, dirA(lg.foot), L.foot);
+  }
+  for (const side of ['near', 'far']) {
+    const ar = P.arms[side];
+    let tgt;
+    if (ar.at) tgt = add(J[ar.at], ar.off || [0, 0]);
+    else if (ar.rel) tgt = add(J.sh, ar.rel);
+    else tgt = ar.hand;
+    const [el, hd] = ik(J.sh, tgt, L.up, L.fore, ar.bend == null ? 1 : ar.bend);
+    J[side + 'Elbow'] = el; J[side + 'Hand'] = hd;
+  }
+  return J;
+}
+
+// ---------- drawing ----------
+function seg(a, b, w, c) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+function poly(pts, w, c) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]); ctx.stroke(); }
+function dot(p, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, Math.PI * 2); ctx.fill(); }
+function outlineSeg(a, b, w, c) { seg(a, b, w + 5, 'rgba(60,30,60,0.16)'); seg(a, b, w, c); }
+
+function drawLeg(J, side, dark) {
+  const h = J.hip, k = J[side + 'Knee'], a = J[side + 'Ankle'], t = J[side + 'Toe'];
+  const pc = dark ? COL.pantsD : COL.pants;
+  poly([h, k, a], 33, 'rgba(60,30,60,0.16)');
+  poly([h, k, a], 28, pc);
+  // shoe
+  seg(a, t, 27, 'rgba(60,30,60,0.18)');
+  seg(a, t, 22, dark ? COL.shoeD : COL.shoe);
+  const n = [t[0] - a[0], t[1] - a[1]], ln = Math.hypot(...n) || 1;
+  const perp = [n[1] / ln, -n[0] / ln];               // sole side
+  seg(add(a, perp, -9), add(t, perp, -9), 5, COL.sole);
+}
+function drawArm(J, side, dark) {
+  const s = J.sh, e = J[side + 'Elbow'], hd = J[side + 'Hand'];
+  seg(s, e, 23, 'rgba(60,30,60,0.14)');
+  seg(s, e, 19, dark ? COL.topD : COL.top);          // short sleeve
+  seg(add(s, [e[0] - s[0], e[1] - s[1]], 0.55), hd, 15, dark ? COL.skinD : COL.skin);
+  seg(s, add(s, [e[0] - s[0], e[1] - s[1]], 0.55), 21, dark ? COL.topD : COL.top);
+  dot(hd, 11, dark ? COL.skinD : COL.skin);
+}
+function drawTorso(J) {
+  outlineSeg(J.hip, J.sh, 58, COL.top);
+  // pants waist
+  seg(J.hip, add(J.hip, J.u, 14), 58, COL.pants);
+  dot(J.hip, 29, COL.pants);
+}
+function drawHead(J, face) {
+  const c = J.headC, r = L.head;
+  // neck
+  seg(J.sh, add(J.sh, J.u, 14), 18, COL.skin);
+  ctx.save(); ctx.translate(c[0], c[1]); ctx.rotate(rad(J.headAng));
+  // long hair behind
+  ctx.fillStyle = COL.hair;
+  roundRect(-r - 4, -6, r * 0.9, r * 1.55, 16); ctx.fill();
+  // face
+  ctx.fillStyle = 'rgba(60,30,60,0.16)'; ctx.beginPath(); ctx.arc(0, 0, r + 3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = COL.skin; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+  // hair cap (top and back)
+  ctx.fillStyle = COL.hair; ctx.beginPath(); ctx.arc(0, 0, r + 3, rad(-35), rad(140), true); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(r * 0.35, -r * 0.72, r * 0.55, r * 0.3, rad(15), 0, Math.PI * 2); ctx.fill();
+  // ear
+  ctx.fillStyle = COL.skinD; ctx.beginPath(); ctx.arc(-r * 0.12, 4, 8, 0, Math.PI * 2); ctx.fill();
+  // blush
+  ctx.fillStyle = COL.blush; ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.ellipse(r * 0.5, r * 0.36, 9, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+  // eyes
+  ctx.strokeStyle = COL.ink; ctx.fillStyle = COL.ink; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  const ex = [r * 0.38, r * 0.78], ey = 0;
+  for (const x of ex) {
+    if (face === 'strain') { ctx.beginPath(); ctx.moveTo(x - 6, ey - 4); ctx.lineTo(x + 2, ey); ctx.lineTo(x - 6, ey + 4); ctx.stroke(); }
+    else if (face === 'happy') { ctx.beginPath(); ctx.arc(x, ey + 3, 6, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+    else { ctx.beginPath(); ctx.ellipse(x, ey, 4.5, 6.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + 1.5, ey - 2.5, 1.8, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = COL.ink; }
+  }
+  // mouth
+  ctx.lineWidth = 3.5;
+  if (face === 'strain') { ctx.fillStyle = '#c0506e'; ctx.beginPath(); ctx.ellipse(r * 0.7, r * 0.5, 5, 6, 0, 0, Math.PI * 2); ctx.fill(); }
+  else { ctx.beginPath(); ctx.arc(r * 0.66, r * 0.36, 8, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke(); }
+  ctx.restore();
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+function drawPerson(P) {
+  const J = solve(P);
+  drawArm(J, 'far', true);
+  drawLeg(J, 'far', true);
+  drawTorso(J);
+  drawLeg(J, 'near', false);
+  drawHead(J, P.face || 'calm');
+  drawArm(J, 'near', false);
+  return J;
+}
+
+// ---------- set ----------
+function drawBG(bench) {
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, COL.bg2); g.addColorStop(1, COL.bg1);
+  ctx.fillStyle = g; ctx.fillRect(-400, -400, W + 800, H + 800);
+  // soft blobs
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  for (const [x, y, r] of [[90, 260, 70], [150, 250, 55], [470, 330, 60], [420, 340, 45]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = COL.floor; ctx.fillRect(-400, G + 4, W + 800, 800);
+  ctx.fillStyle = COL.floorLine; ctx.fillRect(-400, G + 2, W + 800, 6);
+  if (bench) {
+    const { x0, x1, y } = bench;
+    ctx.fillStyle = COL.benchD; roundRect(x0 + 30, y, 26, G + 4 - y, 8); ctx.fill(); roundRect(x1 - 56, y, 26, G + 4 - y, 8); ctx.fill();
+    ctx.fillStyle = 'rgba(60,30,60,0.12)'; roundRect(x0 - 4, y - 2, x1 - x0 + 8, 34, 14); ctx.fill();
+    ctx.fillStyle = COL.bench; roundRect(x0, y, x1 - x0, 28, 12); ctx.fill();
+  }
+  if (!bench) { ctx.fillStyle = '#c8e8d8'; roundRect(60, G - 3, 456, 12, 6); ctx.fill(); } // yoga mat
+}
+
+// ---------- text ----------
+function text(str, x, y, size, color, weight = 800, align = 'center') {
+  ctx.font = `${weight} ${size}px Inter, sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.fillStyle = color; ctx.fillText(str, x, y);
+}
+function wrap(str, maxW, size, weight) {
+  ctx.font = `${weight} ${size}px Inter, sans-serif`;
+  const words = str.split(' '), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur); return lines;
+}
+function header(num, title, cue, cueAlpha) {
+  // number badge + title
+  ctx.fillStyle = 'rgba(255,255,255,0.92)'; roundRect(28, 42, W - 56, 84, 30); ctx.fill();
+  if (num) { dot([78, 84], 26, '#ff6fa5'); text(String(num), 78, 85, 30, '#fff', 900); }
+  text(title, num ? 112 : W / 2, 85, 34, COL.ink, 900, num ? 'left' : 'center');
+  if (cue) {
+    ctx.globalAlpha = cueAlpha;
+    const lines = wrap(cue, W - 110, 30, 700);
+    const h = 26 + lines.length * 40;
+    ctx.fillStyle = '#2a1a2e'; roundRect(40, 142, W - 80, h, 24); ctx.fill();
+    lines.forEach((ln, i) => text(ln, W / 2, 142 + 33 + i * 40, 30, '#fff', 700));
+    ctx.globalAlpha = 1;
+  }
+}
+function footer(str, color = '#7a5cd6') {
+  ctx.font = `800 26px Inter, sans-serif`; const w = ctx.measureText(str).width + 48;
+  ctx.fillStyle = color; roundRect(W / 2 - w / 2, 930, w, 54, 27); ctx.fill();
+  text(str, W / 2, 958, 26, '#fff', 800);
+}
+function counter(n) {
+  dot([W - 70, 880], 40, '#fff'); dot([W - 70, 880], 34, '#ffd23f');
+  text(String(n), W - 70, 882, 36, COL.ink, 900);
+}
+function chevrons(pts, alpha) {          // yellow "feel it here" arrows like the reference
+  ctx.globalAlpha = alpha; ctx.strokeStyle = '#ffd400'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const [p, ang] of pts) {
+    ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(ang);
+    ctx.strokeStyle = 'rgba(60,40,0,0.35)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(-10, 7); ctx.lineTo(0, -5); ctx.lineTo(10, 7); ctx.stroke();
+    ctx.strokeStyle = '#ffd400'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-10, 7); ctx.lineTo(0, -5); ctx.lineTo(10, 7); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+function dashed(a, b, c) { ctx.setLineDash([12, 10]); seg(a, b, 5, c); ctx.setLineDash([]); }
+
+// ---------- poses ----------
+const benchT = { x0: 40, x1: 372, y: 640 };
+const BY = benchT.y - 30;                         // hip height when lying on bench
+const lie = (nearAnkle, farFk, face = 'calm', tilt = -15, hug = true) => ({
+  hip: [362, BY], torso: -90, headTilt: tilt, face,
+  legs: { near: { ankle: nearAnkle, foot: 120 }, far: { fk: farFk, foot: 70 } },
+  arms: hug ? { near: { at: 'nearKnee', off: [14, 18], bend: -1 }, far: { at: 'nearKnee', off: [4, 24], bend: -1 } }
+            : { near: { rel: [30, 40], bend: -1 }, far: { rel: [40, 40], bend: -1 } }
+});
+const TIGHT = [104, 8], LOOSE = [68, 2], START_FAR = [100, 30];
+
+// low lunge, back (near) knee down, hands on floor
+const FRONT = [418, G - 12];
+const BACKANK = [168, G - 24];
+const lungeDown = (sink = 0) => ({
+  hip: [300 + sink * 4, 728 + sink * 5], torso: 64, headTilt: -10, face: 'calm',
+  legs: { far: { ankle: FRONT, foot: 92 }, near: { ankle: BACKANK, foot: 30 } },
+  arms: { near: { hand: [398, G - 4], bend: 1 }, far: { hand: [410, G - 4], bend: 1 } }
+});
+const lungeUp = () => ({
+  hip: [280, 686], torso: 58, headTilt: -10, face: 'strain',
+  legs: { far: { ankle: FRONT, foot: 92 }, near: { ankle: BACKANK, foot: 30 } },
+  arms: { near: { hand: [398, G - 4], bend: 1 }, far: { hand: [410, G - 4], bend: 1 } }
+});
+// half kneel upright
+const KF = [430, G - 12], KB = [172, G - 20];
+const kneel = (push, lean, face, armMode) => {
+  const p = {
+    hip: [286 + push * 16, 718 + push * 10], torso: -lean, headTilt: -lean * 0.8, face,
+    legs: { far: { ankle: KF, foot: 92 }, near: { ankle: KB, foot: 155 } },
+    arms: {
+      far: { at: 'farKnee', off: [-6, -14], bend: -1 },
+      near: { at: 'belly', off: [6, 6], bend: 1 }
+    }
+  };
+  if (armMode === 'reach') p.arms.near = { rel: [-30 - lean * 2.4, -116], bend: 1 };
+  return p;
+};
+const stand = (face = 'happy') => ({
+  hip: [288, 628], torso: 0, headTilt: 0, face,
+  legs: { near: { ankle: [296, G - 12], foot: 92 }, far: { ankle: [282, G - 12], foot: 92 } },
+  arms: { near: { rel: [14, 108], bend: 1 }, far: { rel: [6, 108], bend: 1 } }
+});
+const wave = (k) => { const p = stand('happy'); p.arms.near = { rel: [70 + 20 * Math.sin(k), -60], bend: 1 }; return p; };
+const sit = () => ({
+  hip: [230, G - 24], torso: -14, headTilt: 6, face: 'happy',
+  legs: { near: { ankle: [400, G - 12], foot: 150 }, far: { ankle: [388, G - 12], foot: 150 } },
+  arms: { near: { hand: [178, G - 4], bend: 1 }, far: { hand: [168, G - 4], bend: 1 } }
+});
+
+// keyframe helper: list of [time, pose]; returns pose at t
+function track(keys, t) {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [t0, p0] = keys[i], [t1, p1] = keys[i + 1];
+    if (t < t1) return lerpV(p0, p1, ease((t - t0) / (t1 - t0)));
+  }
+  return keys[keys.length - 1][1];
+}
+
