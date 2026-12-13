@@ -1,0 +1,117 @@
+{
+ "steps": [
+  {
+   "id": "title",
+   "text": "Let's draw a cute chibi girl!",
+   "start": 0.0,
+   "dur": 3.468,
+   "voice": 2.468,
+   "wav": "/home/user/Robot-videos/videos/chibi_tutorial/work/l00.wav"
+  },
+  {
+   "id": "sketch_head",
+   "text": "Sketch a big round head in pencil.",
+   "start": 3.468,
+   "dur": 3.298,
+   "voice": 2.298,
+   "wav": "/home/user/Robot-videos/videos/chibi_tutorial/work/l01.wav"
+  },
+  {
+   "id": "sketch_body",
+   "text": "Chibi rule: the head is almost half her height.",
+   "start": 6.766,
+   "dur": 3.875,
+   "voice": 2.875,
+   "wav": "/home/user/Robot-videos/videos/chibi_tutorial/work/l02.wav"
+  },
+  {
+   "id": "ink",
+   "text": "Ink the outline with a dark brown pen.",
+   "start": 10.641,
+   "dur": 6.5,
+   "voice": 3.142,
+   "wav": "/home/user/Robot-videos/videos/chibi_tutorial/work/l03.wav"
+  },
+  {
+   "id": "erase",
+   "text": "Let it dry, then erase the pencil.",
+   "start": 17.141,
+   "dur": 3.669,
+   "voice": 2.669,
+   "wav": "/home/user/Robot-videos/videos/chibi_tutorial/work/l04.wav"
+  },
+  {
+   "id": "skin",
+   "text": "Fill her skin with a light peach.",
+   "start": 20.81,
+   "dur": 3.8,
+   "voice": 2.217,
+   "wav": "/home/user/Robot-videos/videos/chibi_tutorial/work/l05.wav"
+  },
+  {
+   "id": "hair",
+   "text": "Color the hair a warm brown.",
+   "start": 24.61,
+   "dur": 4.2,
+   "voice": 2.143,
+   "wav": "/home/user/Robot-videos/videos/chibi_tutorial/work/l06.wav"
+  },
+  {
+   "id": "clothes",
+   "text": "Black shirt, blue jeans.",
+   "start": 28.81,
+   "dur": 3.2,
+   "voice": 2.165,
+   "wav": "/home/user/Robot-videos/videos/chibi_tutorial/work/l07.wav"
+  },
+  {
+   "id": "shoes",
+   "text": "Shoes are black on top, with white soles.",
+   "start": 32.01,
+   "dur": 4.062,
+   "voice": 3.062,
+   "wav": "/home/user/Robot-videos/videos/chibi_tutorial/work/l08.wav"
+  },
+  {
+   "id": "eyes",
+   "text": "Big brown eyes, and thick dark brows.",
+   "start": 36.072,
+   "dur": 3.452,
+   "voice": 2.452,
+   "wav": "/home/user/Robot-videos/videos/chibi_tutorial/work/l09.wav"
+  },
+  {
+   "id": "hair_detail",
+   "text": "Add darker strands to the hair.",
+   "start": 39.525,
+   "dur": 4.0,
+   "voice": 2.151,
+   "wav": "/home/user/Robot-videos/videos/chibi_tutorial/work/l10.wav"
+  },
+  {
+   "id": "shade",
+   "text": "A little shading on the skin and jeans.",
+   "start": 43.525,
+   "dur": 4.145,
+   "voice": 3.145,
+   "wav": "/home/user/Robot-videos/videos/chibi_tutorial/work/l11.wav"
+  },
+  {
+   "id": "cheeks",
+   "text": "Pink cheeks and a happy smile.",
+   "start": 47.67,
+   "dur": 3.2,
+   "voice": 2.073,
+   "wav": "/home/user/Robot-videos/videos/chibi_tutorial/work/l12.wav"
+  },
+  {
+   "id": "done",
+   "text": "And she's done. So cute!",
+   "start": 50.87,
+   "dur": 3.5,
+   "voice": 2.165,
+   "wav": "/home/user/Robot-videos/videos/chibi_tutorial/work/l13.wav"
+  }
+ ],
+ "total": 54.87
+}

@@ -1,0 +1,167 @@
+// ---------- SINGLE LEG RDL follow-along (rules: exercise-follow-along-video skill) ----------
+const TL = window.TL, CX = 288, SCALE = 1080 / 576;
+const RFRONT = [300, G - 12], RBACK = [212, G - 30];
+const armsDown = { near: { rel: [10, 108], bend: 1 }, far: { rel: [4, 108], bend: 1 } };
+const armsHip = { near: { at: 'hip', off: [20, -12], bend: 1 }, far: { at: 'hip', off: [12, -10], bend: 1 } };
+const P_STAND = { hip: [292, 626], torso: 0, headTilt: 0, face: 'happy',
+  legs: { near: { ankle: [298, G - 12], foot: 92 }, far: { ankle: [284, G - 12], foot: 92 } }, arms: armsDown };
+const P_HANDS = Object.assign({}, P_STAND, { face: 'calm', arms: armsHip });
+const P_STEP = Object.assign({}, P_HANDS, { hip: [294, 622], legs: { near: { ankle: RFRONT, foot: 92 }, far: { ankle: [246, G - 52], foot: 60 } } });
+const P_KICK = Object.assign({}, P_HANDS, { hip: [296, 630], torso: 3, legs: { near: { ankle: RFRONT, foot: 92 }, far: { ankle: RBACK, foot: 28 } } });
+const P_KICK2 = Object.assign({}, P_KICK, { hip: [299, 631] });
+const P_HINGE = Object.assign({}, P_KICK, { hip: [256, 638], torso: 72, headTilt: -6, face: 'strain' });
+const P_DONE = Object.assign({}, P_STAND, { arms: { near: { rel: [70, -70], bend: 1 }, far: { rel: [4, 108], bend: 1 } } });
+const segAt = t => { let s = TL.segs[0]; for (const x of TL.segs) if (t >= x.t0) s = x; return s; };
+const lineAt = t => { let l = null; for (const x of TL.lines) if (t >= x.t - 0.05) l = x; return l; };
+const kOf = (s, t) => clamp((t - s.t0) / Math.max(0.01, s.t1 - s.t0), 0, 1);
+
+function poseAt(t) {
+  const s = segAt(t), k = kOf(s, t);
+  let side = s.side, P;
+  switch (s.phase) {
+    case 'title': P = lerpV(P_STAND, P_STAND, 0); break;
+    case 'setup1': P = track([[0, P_STAND], [0.3, P_HANDS], [0.62, P_STEP], [0.9, P_KICK]], k); break;
+    case 'setup2': P = lerpV(P_KICK, P_KICK2, ease(k)); break;
+    case 'down': P = lerpV(P_KICK2, P_HINGE, ease(k)); break;
+    case 'hold': P = lerpV(P_HINGE, P_HINGE, 0); P.torso += Math.sin(t * 3) * 0.8; break;
+    case 'up': P = lerpV(P_HINGE, P_KICK2, ease(k)); P.face = k > 0.6 ? 'happy' : 'strain'; break;
+    case 'stand': P = lerpV(P_KICK2, P_KICK2, 0); P.face = 'happy'; break;
+    case 'switch':
+      side = k < 0.5 ? 1 : 2;
+      P = k < 0.5 ? lerpV(P_KICK2, P_HANDS, ease(k * 2)) : track([[0, P_HANDS], [0.5, P_STEP], [1, P_KICK2]], (k - 0.5) * 2); break;
+    case 'stand_end': P = lerpV(P_KICK2, P_STAND, ease(k)); break;
+    case 'rest': P = lerpV(P_STAND, P_STAND, 0); P.face = 'calm'; P.torso = Math.sin(t * 1.3) * 1.2; break;
+    default: P = lerpV(P_STAND, P_DONE, ease(clamp(k * 3, 0, 1))); P.face = 'happy';
+  }
+  return [P, side, s, k];
+}
+const mx = (p, side) => side === 2 ? [2 * CX - p[0], p[1]] : p;
+
+// ---------- overlays ----------
+function pill(x, y, str, size, bg, fg, a = 1, align = 'center') {
+  ctx.font = `800 ${size}px Inter, sans-serif`; const w = ctx.measureText(str).width + size * 1.1, h = size * 1.7;
+  const x0 = align === 'center' ? x - w / 2 : align === 'left' ? x : x - w;
+  ctx.globalAlpha = a; ctx.fillStyle = bg; roundRect(x0, y - h / 2, w, h, h / 2); ctx.fill();
+  text(str, x0 + w / 2, y + 1, size, fg, 800); ctx.globalAlpha = 1; return [x0, w];
+}
+const UIQ = [];
+function label(str, anchor, dx, dy, color, a) {      // anchor in world space; drawn later in screen space, kept inside the frame
+  if (a <= 0) return;
+  const T = ctx.getTransform(), q = T.transformPoint(new DOMPoint(anchor[0], anchor[1]));
+  const sa = [q.x / SCALE, q.y / SCALE];
+  UIQ.push(() => {
+    ctx.font = `800 19px Inter, sans-serif`; const w = ctx.measureText(str).width + 21;
+    const p = [clamp(sa[0] + dx, w / 2 + 14, W - w / 2 - 14), sa[1] + dy];
+    ctx.globalAlpha = a; seg(sa, p, 3, color); dot(sa, 7, color); dot(sa, 3.5, '#fff'); ctx.globalAlpha = 1;
+    pill(p[0], p[1], str, 19, color, '#fff', a);
+  });
+}
+function arrow(a, b, color, alpha) {
+  if (alpha <= 0) return; ctx.globalAlpha = alpha; seg(a, b, 7, color);
+  const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(b[0] + Math.cos(ang) * 14, b[1] + Math.sin(ang) * 14);
+  ctx.lineTo(b[0] + Math.cos(ang + 2.4) * 16, b[1] + Math.sin(ang + 2.4) * 16); ctx.lineTo(b[0] + Math.cos(ang - 2.4) * 16, b[1] + Math.sin(ang - 2.4) * 16); ctx.fill(); ctx.globalAlpha = 1;
+}
+function glow(p, r, a) {
+  if (a <= 0) return; const g = ctx.createRadialGradient(p[0], p[1], 2, p[0], p[1], r);
+  g.addColorStop(0, `rgba(255,70,90,${0.75 * a})`); g.addColorStop(1, 'rgba(255,70,90,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, Math.PI * 2); ctx.fill();
+}
+function topBar(t) {
+  ctx.fillStyle = 'rgba(255,255,255,0.94)'; roundRect(24, 30, W - 48, 92, 30); ctx.fill();
+  text('SINGLE LEG RDL', W / 2, 62, 32, COL.ink, 900);
+  text('10 reps each leg  ·  2 sets', W / 2, 98, 20, '#8a6fd6', 800);
+  const l = lineAt(t);
+  if (l && t < l.t + l.d + 1.0) {
+    const a = clamp((t - l.t + 0.05) * 6, 0, 1) * clamp((l.t + l.d + 1.0 - t) * 4, 0, 1);
+    const lines = wrap(l.text, W - 110, 28, 800); const h = 24 + lines.length * 38;
+    ctx.globalAlpha = a; ctx.fillStyle = '#2a1a2e'; roundRect(40, 138, W - 80, h, 22); ctx.fill();
+    lines.forEach((ln, i) => text(ln, W / 2, 138 + 31 + i * 38, 28, '#fff', 800)); ctx.globalAlpha = 1;
+  }
+}
+function fmt(sec) { sec = Math.max(0, Math.ceil(sec)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
+function hud(t, s, k) {
+  const inReps = s.rep != null && ['down', 'hold', 'up', 'stand'].includes(s.phase);
+  if (!inReps) return;
+  ctx.fillStyle = 'rgba(255,255,255,0.94)'; roundRect(20, 836, W - 40, 168, 30); ctx.fill();
+  const done = s.phase === 'stand' ? s.rep : s.rep - 1;
+  text('REP', 96, 868, 18, '#8a6fd6', 900);
+  text(`${s.rep}`, 82, 918, 64, COL.ink, 900, 'right'); text(`/ ${TL.reps}`, 88, 928, 26, '#8a7f96', 800, 'left');
+  if (s.demo) pill(100, 975, 'WATCH', 17, '#ff6fa5', '#fff');
+  else pill(100, 975, `SIDE ${s.side}`, 17, '#7a5cd6', '#fff');
+  for (let i = 0; i < TL.reps; i++) dot([206 + i * 33, 868], 10, i < done ? '#2fbf71' : '#e6e0ee');
+  // DOWN / HOLD / UP bar
+  const names = ['DOWN', 'HOLD', 'UP'], x0 = 190, bw = 112, y = 912;
+  const act = { down: 0, hold: 1, up: 2 }[s.phase];
+  names.forEach((n, i) => {
+    const x = x0 + i * (bw + 6);
+    ctx.fillStyle = '#f1ecf6'; roundRect(x, y - 22, bw, 44, 14); ctx.fill();
+    if (act === i) { ctx.fillStyle = ['#ff9a3c', '#ff4f7a', '#2fbf71'][i]; roundRect(x, y - 22, Math.max(28, bw * k), 44, 14); ctx.fill(); }
+    else if (act > i || s.phase === 'stand') { ctx.fillStyle = 'rgba(47,191,113,0.25)'; roundRect(x, y - 22, bw, 44, 14); ctx.fill(); }
+    let lab = n; if (n === 'HOLD' && act === 1 && !s.demo) lab = `HOLD ${Math.ceil((s.t1 - t) - 1e-6)}`;
+    text(lab, x + bw / 2, y + 1, 19, act === i ? '#fff' : '#8a7f96', 900);
+  });
+  // time left on this side
+  const side = s.side === 1 ? TL.side1 : TL.side2;
+  if (!s.demo) text(`${fmt(side[1] - t)} left`, W - 46, 975, 24, '#ff8a2a', 900, 'right');
+}
+function restRing(t, s) {
+  const left = s.t1 - t, k = clamp(left / 30, 0, 1), c = [W / 2, 560];
+  ctx.fillStyle = 'rgba(255,255,255,0.94)'; roundRect(20, 836, W - 40, 168, 30); ctx.fill();
+  text('REST', W / 2, 880, 26, '#8a6fd6', 900);
+  text(fmt(left), W / 2, 948, 70, '#ff8a2a', 900);
+  ctx.fillStyle = '#f1ecf6'; roundRect(70, 980, W - 140, 12, 6); ctx.fill(); ctx.fillStyle = '#ff8a2a'; roundRect(70, 980, (W - 140) * k, 12, 6); ctx.fill();
+}
+
+function frame(time) {
+  const [P, side, s, k] = poseAt(time);
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); ctx.clearRect(0, 0, W, H);
+  // camera: gentle drift + push in for the teaching rep
+  const zOf = x => x.demo ? 1.13 : (x.phase.startsWith('setup') ? 1.08 : 1.0);
+  const si = TL.segs.indexOf(s), prev = si > 0 ? TL.segs[si - 1] : s;
+  const zz = zOf(prev) + (zOf(s) - zOf(prev)) * ease(clamp((time - s.t0) / 0.8, 0, 1));
+  ctx.save(); const fx = 300, fy = 640;
+  ctx.translate(fx + Math.sin(time * 0.6) * 5, fy + Math.cos(time * 0.45) * 3); ctx.scale(zz, zz); ctx.translate(-fx, -fy);
+  drawBG(null);
+  // figure (mirrored for side 2)
+  ctx.save(); if (side === 2) { ctx.translate(2 * CX, 0); ctx.scale(-1, 1); }
+  const J = drawPerson(P); ctx.restore();
+  const m = p => mx(p, side);
+  // stretch glow on the back of the front thigh
+  const depth = clamp((P.torso - 5) / 60, 0, 1);
+  { const d = [J.nearKnee[0] - J.hip[0], J.nearKnee[1] - J.hip[1]], n = Math.hypot(...d);
+    const mid = [(J.hip[0] + J.nearKnee[0]) / 2 - d[1] / n * 14, (J.hip[1] + J.nearKnee[1]) / 2 + d[0] / n * 14];
+    glow(m(mid), 46, depth * (s.phase === 'hold' ? 1 : 0.6)); }
+  // setup labels, keyed to the voice
+  const l = lineAt(time), la = (key, delay = 0) => l && l.key === key ? clamp((time - l.t - delay) * 4, 0, 1) : (TL.lines.findIndex(x => x.key === key) < TL.lines.indexOf(l) && s.phase.startsWith('setup') ? 1 : 0);
+  if (s.phase === 'setup1' || s.phase === 'setup2') {
+    label('Hands on hips', m(J.nearHand), side === 2 ? -150 : 150, -70, '#7a5cd6', la('i1'));
+    label('Heel up, toes down', m(J.farToe), side === 2 ? 130 : -130, -86, '#ff8a2a', la('i1', 1.6));
+    label('Front leg straight', m(J.nearKnee), side === 2 ? -150 : 150, -10, '#2fbf71', la('i2'));
+    label('Weight in heel', m(J.nearAnkle), side === 2 ? -140 : 140, 50, '#2fbf71', la('i2', 1.2));
+  }
+  if (s.demo) {
+    const a = s.phase === 'down' ? clamp((time - s.t0) * 3, 0, 1) : 1;
+    const hipBack = m([J.hip[0] - 20, J.hip[1] - 50]), hipBack2 = m([J.hip[0] - 90, J.hip[1] - 50]);
+    if (s.phase === 'down') arrow(hipBack, hipBack2, '#ff8a2a', a);
+    if (s.phase !== 'up') {
+      const b0 = m(add(J.hip, J.f, -34)), b1 = m(add(J.sh, J.f, -34));
+      ctx.globalAlpha = a * depth; ctx.setLineDash([10, 8]); seg(b0, b1, 5, '#2fbf71'); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      label('Back flat', m(add(add(J.hip, J.u, 60), J.f, -34)), 0, -80, '#2fbf71', a * depth);
+    }
+    if (s.phase === 'hold') label('Feel it here', m([(J.hip[0] + J.nearKnee[0]) / 2 - 16, (J.hip[1] + J.nearKnee[1]) / 2]), side === 2 ? 120 : -120, 40, '#ff4f7a', clamp((time - s.t0) * 3, 0, 1));
+    if (s.phase === 'up') label('Squeeze glutes', m(add(J.hip, J.f, -30)), side === 2 ? 120 : -120, -60, '#7a5cd6', clamp((time - s.t0) * 3, 0, 1));
+  }
+  if (s.phase === 'switch') pill(W / 2, 760 - 0, 'SWITCH LEGS', 26, '#ff6fa5', '#fff', clamp(Math.sin(kOf(s, time) * Math.PI) * 3, 0, 1));
+  ctx.restore();
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  for (const f of UIQ.splice(0)) f();
+  topBar(time);
+  hud(time, s, k);
+  if (s.phase === 'rest') restRing(time, s);
+  if (s.phase === 'title') pill(W / 2, 900, 'Follow along with me', 24, '#7a5cd6', '#fff', clamp((time - 0.3) * 3, 0, 1));
+  if (s.phase === 'done') pill(W / 2, 900, 'Replay for set 2', 26, '#2fbf71', '#fff', clamp((time - s.t0) * 3, 0, 1));
+  if (time > TL.total - 0.5) { ctx.fillStyle = `rgba(253,231,240,${clamp((time - TL.total + 0.5) / 0.5, 0, 1)})`; ctx.fillRect(0, 0, W, H); }
+}
+window.TOTAL = TL.total; window.frame = frame;
+if (!location.search.includes('render')) { const st = performance.now(); (function loop() { frame(((performance.now() - st) / 1000) % TL.total); requestAnimationFrame(loop); })(); }
+</script></body></html>
