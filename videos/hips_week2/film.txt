@@ -1,0 +1,532 @@
+// ---------- HIP FLEXIBILITY WEEK follow-along (girl engine from rdl_followalong) ----------
+const TL = window.TL, CX = 288, SCALE = 1080 / 576;
+const armsDown = { near: { rel: [10, 108], bend: 1 }, far: { rel: [4, 108], bend: 1 } };
+const armsHip = { near: { at: 'hip', off: [20, -12], bend: 1 }, far: { at: 'hip', off: [12, -10], bend: 1 } };
+const O = (a, b) => Object.assign({}, a, b);
+
+// ---- poses (side view, facing right) ----
+const STAND = { hip: [292, 626], torso: 0, headTilt: 0, face: 'happy',
+  legs: { near: { ankle: [298, G - 12], foot: 92 }, far: { ankle: [284, G - 12], foot: 92 } }, arms: armsDown };
+const SIT = { hip: [236, G - 26], torso: -10, headTilt: 6, face: 'happy',
+  legs: { near: { fk: [86, 88], foot: 160 }, far: { fk: [84, 86], foot: 160 } },
+  arms: { near: { hand: [186, G - 4], bend: 1 }, far: { hand: [176, G - 4], bend: 1 } } };
+const KNEEL = kneel(0, 0, 'calm');
+const BASEP = { stand: STAND, sit: SIT, kneel: KNEEL, lie: null };
+// squat
+const SQ_A = O(STAND, { face: 'calm', arms: { near: { rel: [16, 100], bend: 1 }, far: { rel: [8, 100], bend: 1 } } });
+const SQ_B = O(SQ_A, { hip: [246, 716], torso: 38, face: 'strain', legs: { near: { ankle: [298, G - 12], foot: 92 }, far: { ankle: [284, G - 12], foot: 92 } },
+  arms: { near: { rel: [96, 34], bend: 1 }, far: { rel: [90, 40], bend: 1 } } });
+// elephant walks (folded forward, one knee bends at a time)
+const EL = bent => ({ hip: [300, 632], torso: 114, headTilt: 20, face: 'calm',
+  legs: bent === 'near' ? { near: { ankle: [306, G - 40], foot: 40 }, far: { ankle: [286, G - 12], foot: 92 } }
+                        : { near: { ankle: [304, G - 12], foot: 92 }, far: { ankle: [288, G - 40], foot: 40 } },
+  arms: { near: { hand: [376, G - 12], bend: 1 }, far: { hand: [366, G - 12], bend: 1 } } });
+const EL_0 = { hip: [300, 628], torso: 112, headTilt: 20, face: 'calm', legs: STAND.legs,
+  arms: { near: { hand: [376, G - 14], bend: 1 }, far: { hand: [366, G - 14], bend: 1 } } };
+// hip circles: stand on far leg, near knee circles (side view: knee lifts and lowers)
+const HC = phi => { const up = 0.5 - 0.5 * Math.cos(phi);
+  return { hip: [292, 626], torso: -2, headTilt: 0, face: 'calm',
+    legs: { far: { ankle: [288, G - 12], foot: 92 }, near: { fk: [20 + 75 * up, -6 + 10 * up], foot: 92 } },
+    arms: { near: { rel: [62, 52], bend: 1 }, far: { rel: [-48, 60], bend: 1 } } }; };
+// single leg RDL (from the approved RDL video)
+const RFRONT = [300, G - 12], RBACK = [212, G - 30];
+const RDL_A = O(STAND, { hip: [299, 631], torso: 3, face: 'calm', arms: armsHip, legs: { near: { ankle: RFRONT, foot: 92 }, far: { ankle: RBACK, foot: 28 } } });
+const RDL_B = O(RDL_A, { hip: [256, 638], torso: 72, headTilt: -6, face: 'strain' });
+// lunge pulse (engine poses)
+const LP_A = lungeDown(0), LP_B = lungeUp();
+// pigeon
+const PG_A = { hip: [270, 772], torso: 12, headTilt: 0, face: 'calm',
+  legs: { far: { fk: [78, -95], foot: -120 }, near: { fk: [-84, -88], foot: -95 } },
+  arms: { near: { at: 'farKnee', off: [10, -16], bend: 1 }, far: { at: 'farKnee', off: [0, -14], bend: 1 } } };
+const PG_B = O(PG_A, { torso: 78, headTilt: -14, face: 'calm', arms: { near: { hand: [470, G - 8], bend: 1 }, far: { hand: [456, G - 8], bend: 1 } } });
+// butterfly
+const BF_A = { hip: [236, G - 24], torso: -4, headTilt: 4, face: 'calm',
+  legs: { near: { ankle: [300, G - 14], foot: 100 }, far: { ankle: [292, G - 14], foot: 100 } },
+  arms: { near: { at: 'nearAnkle', off: [8, -10], bend: 1 }, far: { at: 'farAnkle', off: [4, -10], bend: 1 } } };
+const BF_B = O(BF_A, { torso: 38, headTilt: -6, legs: { near: { ankle: [314, G - 14], foot: 100 }, far: { ankle: [306, G - 14], foot: 100 } } });
+// hip flexor lunge (engine half-kneel)
+const HF_A = kneel(0, 0, 'calm'), HF_B = kneel(1.4, 0, 'strain');
+// standing pancake good morning (legs wide: side view + label)
+const PK_A = O(STAND, { hip: [292, 640], face: 'calm', legs: { near: { ankle: [300, G - 12], foot: 92 }, far: { ankle: [282, G - 12], foot: 92 } } });
+const PK_B = O(PK_A, { hip: [262, 646], torso: 104, headTilt: 10, face: 'strain', arms: { near: { rel: [4, 110], bend: 1 }, far: { rel: [-4, 110], bend: 1 } } });
+// 90/90 extension
+const NN_A = { hip: [262, 752], torso: 0, headTilt: 0, face: 'calm',
+  legs: { far: { fk: [70, -95], foot: -110 }, near: { fk: [-60, -92], foot: -95 } }, arms: armsHip };
+const NN_B = { hip: [292, 706], torso: -4, headTilt: 0, face: 'strain',
+  legs: { far: { fk: [4, -88], foot: -95 }, near: { fk: [0, -88], foot: -95 } }, arms: armsHip };
+// hamstring lunge
+const HL_A = kneel(0, 0, 'calm');
+const HL_B = { hip: [248, 709], torso: 58, headTilt: -8, face: 'strain',
+  legs: { near: { fk: [-15, -88], foot: -95 }, far: { fk: [60, 60], foot: 165 } },
+  arms: { near: { at: 'farKnee', off: [16, 4], bend: 1 }, far: { at: 'farKnee', off: [30, 10], bend: 1 } } };
+
+// ================= WEEK 2 moves =================
+// hamstring kick: stand on the far leg, far hand on a pole, near leg kicks straight forward (higher each rep)
+const HK_A = { hip: [292, 626], torso: 0, headTilt: 0, face: 'calm',
+  legs: { near: { ankle: [298, G - 12], foot: 92 }, far: { ankle: [286, G - 12], foot: 92 } },
+  arms: { far: { hand: [246, 600], bend: 1 }, near: { rel: [24, 100], bend: 1 } } };
+const HK = rep => { const a = 104 + 3 * Math.min(rep || 4, 10);
+  return O(HK_A, { torso: -4, headTilt: 4, face: 'strain', legs: { far: HK_A.legs.far, near: { fk: [a, a], foot: a + 70 } } }); };
+// deep split squat: long split stance, front (far) heel flat, back (near) foot on toes
+const SS_A = { hip: [298, 640], torso: 2, headTilt: 0, face: 'calm',
+  legs: { far: { ankle: [392, G - 12], foot: 92 }, near: { ankle: [204, G - 32], foot: 36 } },
+  arms: { near: { at: 'hip', off: [16, -12], bend: 1 }, far: { at: 'hip', off: [10, -10], bend: 1 } } };
+const SS_B = O(SS_A, { hip: [300, 716], torso: 6, face: 'strain', legs: { far: { ankle: [392, G - 12], foot: 92 }, near: { ankle: [190, G - 26], foot: 36 } } });
+// pigeon good morning = pigeon upright -> chest down to the leg (Week 1 pigeon poses)
+const PGM_A = PG_A, PGM_B = O(PG_B, { face: 'strain' });
+// seated pancake (side view: legs straight, label says open wide)
+const PC_A = { hip: [222, G - 24], torso: -4, headTilt: 4, face: 'calm',
+  legs: { near: { ankle: [384, G - 14], foot: 172 }, far: { ankle: [376, G - 14], foot: 172 } },
+  arms: { near: { hand: [262, G - 4], bend: 1 }, far: { hand: [252, G - 4], bend: 1 } } };
+const PC_B = O(PC_A, { torso: 64, headTilt: -12, face: 'strain', arms: { near: { hand: [420, G - 6], bend: 1 }, far: { hand: [408, G - 6], bend: 1 } } });
+// 90/90 switch: 90/90 one way -> knees up (lean back on hands) -> 90/90 the other way
+const SW_A = { hip: [262, 756], torso: 0, headTilt: 0, face: 'calm',
+  legs: { far: { fk: [70, -95], foot: -110 }, near: { fk: [-60, -92], foot: -95 } }, arms: armsHip };
+const SW_B = O(SW_A, { legs: { near: { fk: [70, -95], foot: -110 }, far: { fk: [-60, -92], foot: -95 } } });
+const SW_M = { hip: [250, G - 22], torso: -40, headTilt: 14, face: 'strain',
+  legs: { near: { fk: [124, 22], foot: 92 }, far: { fk: [118, 26], foot: 92 } },
+  arms: { near: { hand: [168, G - 4], bend: 1 }, far: { hand: [158, G - 4], bend: 1 } } };
+// cossack switch (legs drawn spread across the screen): wide stance -> bend to one side -> switch low -> other side
+const CS_ARMS = { near: { rel: [48, 46], bend: 1 }, far: { rel: [40, 52], bend: 1 } };
+const CS_W = { hip: [288, 652], torso: 0, headTilt: 0, face: 'calm',
+  legs: { near: { ankle: [204, G - 12], foot: 92 }, far: { ankle: [372, G - 12], foot: 92 } }, arms: CS_ARMS };
+const CS_A = { hip: [238, 726], torso: 6, headTilt: -4, face: 'strain',
+  legs: { near: { ankle: [214, G - 12], foot: 92 }, far: { ankle: [380, G - 14], foot: 176 } }, arms: CS_ARMS };
+const CS_B = { hip: [338, 726], torso: 6, headTilt: -4, face: 'strain',
+  legs: { near: { ankle: [196, G - 14], foot: 176 }, far: { ankle: [362, G - 12], foot: 92 } }, arms: CS_ARMS };
+const CS_M = { hip: [288, 734], torso: 6, headTilt: -2, face: 'strain',
+  legs: { near: { ankle: [204, G - 12], foot: 92 }, far: { ankle: [372, G - 12], foot: 92 } }, arms: CS_ARMS };
+// lunge quad stretch: low lunge, back knee down -> sink hips, back hand holds the back foot
+const QL_A = lungeDown(0);
+const QL_B = { hip: [304, 740], torso: 36, headTilt: -14, face: 'strain',
+  legs: { far: { ankle: FRONT, foot: 92 }, near: { fk: [-56, 164], foot: -100 } },
+  arms: { near: { at: 'nearAnkle', off: [4, 2], bend: -1 }, far: { hand: [404, G - 4], bend: 1 } } };
+// flat back hamstring: legs straight, back flat, hinge from the hips
+const FB_A = O(STAND, { face: 'calm' });
+const FB_B = { hip: [256, 632], torso: 86, headTilt: -4, face: 'strain',
+  legs: { near: { ankle: [298, G - 12], foot: 92 }, far: { ankle: [284, G - 12], foot: 92 } },
+  arms: { near: { rel: [10, 104], bend: 1 }, far: { rel: [2, 104], bend: 1 } } };
+// ================= WEEK 3 Day 3 / WEEK 4 moves =================
+// lying on the back (head to the left), knees bent
+const LIE_HIP = [300, G - 22];
+const lieLegs = (fa, fs) => { const knee = add(LIE_HIP, dirA(fa), L.thigh); return { knee, legs: { far: { fk: [fa, fs], foot: fs + 80 } } }; };
+const LIE = { hip: LIE_HIP, torso: -90, headTilt: 0, face: 'calm',
+  legs: { far: { fk: [150, 15], foot: 95 }, near: { fk: [146, 18], foot: 95 } },
+  arms: { near: { hand: [150, G - 6], bend: -1 }, far: { hand: [160, G - 6], bend: -1 } } };
+const F4 = (fa, fs, deep) => { const k = add(LIE_HIP, dirA(fa), L.thigh);
+  return { hip: LIE_HIP, torso: -90, headTilt: 0, face: deep ? 'strain' : 'calm',
+    legs: { far: { fk: [fa, fs], foot: fs + 80 }, near: { ankle: add(k, [-4, -14]), foot: 100 } },
+    arms: deep ? { near: { at: 'farKnee', off: [-14, 10], bend: -1 }, far: { at: 'farKnee', off: [-6, 16], bend: -1 } }
+               : { near: { hand: [150, G - 6], bend: -1 }, far: { hand: [160, G - 6], bend: -1 } } }; };
+const F4_A = F4(150, 15, false), F4_B = F4(196, 100, true);
+// crossbody leg swings (pole beside her; leg swings across the screen = across the body and out)
+const LS_BASE = { hip: [292, 626], torso: 0, headTilt: 0, face: 'calm',
+  legs: { far: { ankle: [292, G - 12], foot: 92 } }, arms: { far: { hand: [236, 600], bend: 1 }, near: { rel: [30, 96], bend: 1 } } };
+const LS = a => O(LS_BASE, { legs: { far: LS_BASE.legs.far, near: { fk: [a, a], foot: a + 90 } } });
+const LS_A = LS(-28), LS_B = LS(32);
+// donkey kicks: hands on a pole in front, kick one leg back with a slight knee bend
+const DK_A = { hip: [270, 630], torso: 22, headTilt: -6, face: 'calm',
+  legs: { far: { ankle: [282, G - 12], foot: 92 }, near: { ankle: [276, G - 12], foot: 92 } },
+  arms: { near: { hand: [392, 590], bend: 1 }, far: { hand: [384, 596], bend: 1 } } };
+const DK_B = O(DK_A, { torso: 30, face: 'strain', legs: { far: DK_A.legs.far, near: { fk: [-112, -80], foot: -10 } } });
+// hamstring choke: seated, one leg hugged to the chest -> straighten the knee (foot to the sky)
+const HC2_A = { hip: [236, G - 24], torso: -8, headTilt: 4, face: 'calm',
+  legs: { far: { ankle: [400, G - 12], foot: 172 }, near: { fk: [158, 26], foot: 110 } },
+  arms: { near: { at: 'nearKnee', off: [-6, 26], bend: 1 }, far: { at: 'nearKnee', off: [-14, 30], bend: 1 } } };
+const HC2_B = O(HC2_A, { face: 'strain', legs: { far: HC2_A.legs.far, near: { fk: [160, 172], foot: 250 } } });
+// wall deep squat: wall behind her (left), squat all the way down, feet under, knees forward
+const WS_A = { hip: [232, 626], torso: 0, headTilt: 0, face: 'calm',
+  legs: { near: { ankle: [262, G - 12], foot: 92 }, far: { ankle: [250, G - 12], foot: 92 } }, arms: armsDown };
+const WS_B = { hip: [226, 772], torso: 8, headTilt: -4, face: 'strain',
+  legs: { near: { ankle: [268, G - 12], foot: 92 }, far: { ankle: [258, G - 12], foot: 92 } },
+  arms: { near: { rel: [70, 40], bend: 1 }, far: { rel: [62, 46], bend: 1 } } };
+// 90/90 iso: 90/90, lean a little to the front leg, hands down, lift the back leg off the ground
+const ISO_A = O(SW_A, { arms: { near: { hand: [330, G - 4], bend: 1 }, far: { hand: [318, G - 4], bend: 1 } }, torso: 14 });
+const ISO_B = O(ISO_A, { torso: 18, face: 'strain', legs: { far: SW_A.legs.far, near: { fk: [-78, -112], foot: -105 } } });
+// standing pancake: wide legs, butt back, round and reach toward the ground (stay off it)
+const SP_A = PK_A, SP_B = O(PK_B, { hip: [254, 640], torso: 112, headTilt: 14, arms: { near: { rel: [12, 98], bend: 1 }, far: { rel: [4, 98], bend: 1 } } });
+// couch stretch: wall behind, back knee near the wall, back shin up the wall
+const CO_WALL = 176;
+const CO_A = { hip: [266, 732], torso: 34, headTilt: -10, face: 'calm',
+  legs: { far: { ankle: [394, G - 12], foot: 92 }, near: { fk: [-52, 178], foot: 180 } },
+  arms: { near: { at: 'farKnee', off: [6, -10], bend: 1 }, far: { at: 'farKnee', off: [-2, -8], bend: 1 } } };
+const CO_B = O(CO_A, { hip: [262, 726], torso: -8, headTilt: 4, face: 'strain', arms: { near: { at: 'farKnee', off: [-10, -16], bend: 1 }, far: { at: 'farKnee', off: [-18, -14], bend: 1 } } });
+
+const ALT = { switch90: { M: SW_M, R: SW_A, demoGo: [SW_A, SW_B], demoBack: [SW_B, SW_A] },
+              cossack: { M: CS_M, R: CS_W, demoGo: [CS_W, CS_A], demoBack: [CS_A, CS_B] } };
+
+BASEP.lie = LIE;
+const EXP = { squat: [SQ_A, SQ_B], rdl: [RDL_A, RDL_B], lunge_pulse: [LP_A, LP_B], pigeon: [PG_A, PG_B],
+  butterfly: [BF_A, BF_B], hip_flexor: [HF_A, HF_B], pancake: [PK_A, PK_B], ninety: [NN_A, NN_B], ham_lunge: [HL_A, HL_B],
+  elephant: [EL_0, EL('near')], circles: [HC(0), HC(Math.PI)],
+  ham_kick: [HK_A, HK(4)], split_squat: [SS_A, SS_B], pigeon_gm: [PGM_A, PGM_B], pancake_sit: [PC_A, PC_B],
+  switch90: [SW_A, SW_B], cossack: [CS_A, CS_B], quad_lunge: [QL_A, QL_B], flatback: [FB_A, FB_B],
+  legswing: [LS_A, LS_B], donkey: [DK_A, DK_B], figure4: [F4_A, F4_B], choke: [HC2_A, HC2_B],
+  wall_squat: [WS_A, WS_B], iso90: [ISO_A, ISO_B], stand_pancake: [SP_A, SP_B], couch: [CO_A, CO_B] };
+
+// ---- pose blending that works across leg/arm modes (converts to angles / hand points) ----
+const deg = r => r * 180 / Math.PI;
+const angOf = (a, b) => deg(Math.atan2(b[0] - a[0], b[1] - a[1]));
+const lerpAng = (a, b, k) => { let d = ((b - a + 540) % 360) - 180; return a + d * k; };
+function lerpPose(a, b, k) {
+  if (k <= 0) return a; if (k >= 1) return b;
+  const Ja = solve(a), Jb = solve(b);
+  const P = { hip: lerpV(a.hip, b.hip, k), torso: lerpV(a.torso, b.torso, k), headTilt: lerpV(a.headTilt || 0, b.headTilt || 0, k),
+    face: k < 0.5 ? a.face : b.face, legs: {}, arms: {} };
+  for (const s of ['near', 'far']) {
+    const la = a.legs[s], lb = b.legs[s];
+    if (!la.fk && !lb.fk) P.legs[s] = { ankle: lerpV(la.ankle, lb.ankle, k), foot: lerpV(la.foot, lb.foot, k) };
+    else {
+      const fa = la.fk || [angOf(Ja.hip, Ja[s + 'Knee']), angOf(Ja[s + 'Knee'], Ja[s + 'Ankle'])];
+      const fb = lb.fk || [angOf(Jb.hip, Jb[s + 'Knee']), angOf(Jb[s + 'Knee'], Jb[s + 'Ankle'])];
+      P.legs[s] = { fk: [lerpAng(fa[0], fb[0], k), lerpAng(fa[1], fb[1], k)], foot: lerpAng(la.foot, lb.foot, k) };
+    }
+    P.arms[s] = { hand: lerpV(Ja[s + 'Hand'], Jb[s + 'Hand'], k), bend: k < 0.5 ? (a.arms[s].bend ?? 1) : (b.arms[s].bend ?? 1) };
+  }
+  return P;
+}
+const trackP = (keys, k) => { for (let i = 0; i < keys.length - 1; i++) { const [t0, p0] = keys[i], [t1, p1] = keys[i + 1]; if (k < t1) return lerpPose(p0, p1, ease((k - t0) / (t1 - t0))); } return keys[keys.length - 1][1]; };
+const breathe = (P, t, amt = 1) => { const q = O(P, { torso: P.torso + Math.sin(t * 1.6) * 1.2 * amt }); return q; };
+
+// ---- what is on screen at time t ----
+const segAt = t => { let lo = 0, hi = TL.segs.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (TL.segs[m].t0 <= t) lo = m; else hi = m - 1; } return TL.segs[lo]; };
+const lineAt = t => { let l = null; for (const x of TL.lines) { if (x.t - 0.05 > t) break; l = x; } return l; };
+const kOf = (s, t) => clamp((t - s.t0) / Math.max(0.01, s.t1 - s.t0), 0, 1);
+
+// switch moves: where each rep starts and ends
+function altEnds(s) {
+  const X = ALT[s.ex], [A, B] = EXP[s.ex];
+  if (s.rep === 0) return s.phase === 'back' ? X.demoBack : X.demoGo;
+  if (s.ex === 'cossack') return s.rep === 1 ? [CS_W, CS_A] : s.rep % 2 === 0 ? [CS_A, CS_B] : [CS_B, CS_A];
+  return s.rep % 2 ? [A, B] : [B, A];
+}
+function altPose(s, k) {
+  const [F, T] = altEnds(s), X = ALT[s.ex];
+  if (F === CS_W || T === CS_W) return lerpPose(F, T, ease(k));
+  return trackP([[0, F], [0.5, X.M], [1, T]], k);
+}
+function prevSeg(s) { const i = TL.segs.indexOf(s); return i > 0 ? TL.segs[i - 1] : null; }
+
+function poseAt(t) {
+  const s = segAt(t), k = kOf(s, t); let side = s.side || 1;
+  if (s.phase === 'title' || s.phase === 'rest') return [breathe(BASEP[s.base] || STAND, t), side, s, k];
+  let [A, B] = EXP[s.ex] || [STAND, STAND];
+  if (s.ex === 'ham_kick') B = HK(s.rep);
+  let P;
+  if (s.alt && ['go', 'pause', 'back'].includes(s.phase)) {
+    if (s.phase === 'pause') return [altEnds(O(s, { phase: 'go' }))[1], side, s, k];
+    return [altPose(s, k), side, s, k];
+  }
+  if (s.alt && (s.phase === 'ready' || s.phase === 'settle')) {
+    const R = ALT[s.ex].R, p = prevSeg(s);
+    if (s.phase === 'settle' && p && p.alt && ['go', 'back'].includes(p.phase) && p.ex === s.ex) return [lerpPose(altEnds(p)[1], R, ease(clamp(k * 1.6, 0, 1))), side, s, k];
+    return [R, side, s, k];
+  }
+  switch (s.phase) {
+    case 'setup': { const F = BASEP[s.frm] || STAND, M = BASEP[s.base] || STAND;
+      const A0 = s.alt ? ALT[s.ex].R : A;
+      P = s.frm === s.base ? trackP([[0, F], [0.35, F], [0.75, A0], [1, A0]], k) : trackP([[0, F], [0.4, M], [0.8, A0], [1, A0]], k);
+      if (s.ex === 'circles') side = 1; break; }
+    case 'ready': case 'settle': P = s.ex === 'elephant' ? EL_0 : s.ex === 'circles' ? HC(0) : A; break;
+    case 'go': P = lerpPose(A, B, ease(k)); break;
+    case 'pause': P = B; break;
+    case 'back': P = lerpPose(B, A, ease(k)); break;
+    case 'alt': { const cur = s.rep % 2 ? 'near' : 'far', prv = s.rep % 2 ? 'far' : 'near';
+      P = lerpPose(s.rep === 1 ? EL_0 : EL(prv), EL(cur), ease(k)); break; }
+    case 'alt_hold': P = EL(s.rep % 2 ? 'near' : 'far'); break;
+    case 'circle': P = HC(k * Math.PI * 2); break;
+    case 'circle_pause': P = HC(0); break;
+    case 'into': P = lerpPose(A, B, ease(k)); break;
+    case 'hold': P = breathe(B, t, 0.8); break;
+    case 'out': P = lerpPose(B, A, ease(k)); break;
+    case 'switch': { const mid = s.ex === 'circles' ? STAND : (BASEP[s.base] || STAND);
+      side = k < 0.5 ? 1 : 2; P = k < 0.5 ? lerpPose(A === HC(0) ? A : A, mid, ease(k * 2)) : lerpPose(mid, s.ex === 'circles' ? HC(0) : A, ease((k - 0.5) * 2));
+      if (s.ex === 'circles') P = k < 0.5 ? lerpPose(HC(0), STAND, ease(k * 2)) : lerpPose(STAND, HC(0), ease((k - 0.5) * 2)); break; }
+    case 'done': P = lerpPose(BASEP[s.base] || STAND, STAND, ease(clamp(k * 2, 0, 1))); P.face = 'happy';
+      if (k > 0.5) P = O(P, { arms: { near: { rel: [70, -70], bend: 1 }, far: { rel: [4, 108], bend: 1 } } }); break;
+    default: P = A;
+  }
+  return [P, side, s, k];
+}
+const mx = (p, side) => side === 2 ? [2 * CX - p[0], p[1]] : p;
+
+// ---------- overlays ----------
+function pill(x, y, str, size, bg, fg, a = 1, align = 'center') {
+  ctx.font = `800 ${size}px Inter, sans-serif`; const w = ctx.measureText(str).width + size * 1.1, h = size * 1.7;
+  const x0 = align === 'center' ? x - w / 2 : align === 'left' ? x : x - w;
+  ctx.globalAlpha = a; ctx.fillStyle = bg; roundRect(x0, y - h / 2, w, h, h / 2); ctx.fill();
+  text(str, x0 + w / 2, y + 1, size, fg, 800); ctx.globalAlpha = 1; return [x0, w];
+}
+const UIQ = [];
+function label(str, anchor, dx, dy, color, a) {
+  if (a <= 0) return;
+  const T = ctx.getTransform(), q = T.transformPoint(new DOMPoint(anchor[0], anchor[1]));
+  const sa = [q.x / SCALE, q.y / SCALE];
+  UIQ.push(() => {
+    ctx.font = `800 19px Inter, sans-serif`; const w = ctx.measureText(str).width + 21;
+    const p = [clamp(sa[0] + dx, w / 2 + 14, W - w / 2 - 14), clamp(sa[1] + dy, 330, 820)];
+    ctx.globalAlpha = a; seg(sa, p, 3, color); dot(sa, 7, color); dot(sa, 3.5, '#fff'); ctx.globalAlpha = 1;
+    pill(p[0], p[1], str, 19, color, '#fff', a);
+  });
+}
+function arrow(a, b, color, alpha) {
+  if (alpha <= 0) return; ctx.globalAlpha = alpha; seg(a, b, 7, color);
+  const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(b[0] + Math.cos(ang) * 14, b[1] + Math.sin(ang) * 14);
+  ctx.lineTo(b[0] + Math.cos(ang + 2.4) * 16, b[1] + Math.sin(ang + 2.4) * 16); ctx.lineTo(b[0] + Math.cos(ang - 2.4) * 16, b[1] + Math.sin(ang - 2.4) * 16); ctx.fill(); ctx.globalAlpha = 1;
+}
+function glow(p, r, a) {
+  if (a <= 0) return; const g = ctx.createRadialGradient(p[0], p[1], 2, p[0], p[1], r);
+  g.addColorStop(0, `rgba(255,70,90,${0.75 * a})`); g.addColorStop(1, 'rgba(255,70,90,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, Math.PI * 2); ctx.fill();
+}
+function circArrow(c, r, dir, a, color) {      // circular arrow for hip circles
+  if (a <= 0) return; ctx.globalAlpha = a; ctx.strokeStyle = color; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  const s0 = -Math.PI * 0.9, s1 = Math.PI * 0.5; ctx.beginPath(); ctx.arc(c[0], c[1], r, s0, s1, false); ctx.stroke();
+  const e = dir === 1 ? s1 : s0, p = [c[0] + Math.cos(e) * r, c[1] + Math.sin(e) * r], tg = e + (dir === 1 ? Math.PI / 2 : -Math.PI / 2);
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(p[0] + Math.cos(tg) * 14, p[1] + Math.sin(tg) * 14);
+  ctx.lineTo(p[0] + Math.cos(tg + 2.3) * 14, p[1] + Math.sin(tg + 2.3) * 14); ctx.lineTo(p[0] + Math.cos(tg - 2.3) * 14, p[1] + Math.sin(tg - 2.3) * 14); ctx.fill(); ctx.globalAlpha = 1;
+}
+function fmt(sec) { sec = Math.max(0, Math.ceil(sec - 1e-6)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
+
+function topBar(t, s) {
+  ctx.fillStyle = 'rgba(255,255,255,0.94)'; roundRect(24, 30, W - 48, 100, 30); ctx.fill();
+  const nm = s.phase === 'title' ? `DAY ${s.day}` : s.name;
+  const size = nm.length > 22 ? 24 : nm.length > 16 ? 28 : 32;
+  text(nm, W / 2, 64, size, COL.ink, 900);
+  let sub = s.sub || ''; if (s.phase === 'title') sub = `Hip flexibility  ·  Week ${TL.week || 2}`;
+  text(sub, W / 2, 101, 19, '#8a6fd6', 800);
+  // chips: day + set + exercise n of m
+  if (s.phase !== 'title') {
+    pill(36, 152, `DAY ${s.day}`, 15, '#ff6fa5', '#fff', 1, 'left');
+    if (s.sets > 1) pill(W - 36, 152, `SET ${s.set} OF ${s.sets}`, 15, '#7a5cd6', '#fff', 1, 'right');
+    else if (s.exi === 0 && s.ex !== 'rest') pill(W - 36, 152, 'WARM-UP', 15, '#7a5cd6', '#fff', 1, 'right');
+  }
+  const l = lineAt(t);
+  if (l && t < l.t + l.d + 0.9 && !/^n\d+$/.test(l.key)) {
+    const a = clamp((t - l.t + 0.05) * 6, 0, 1) * clamp((l.t + l.d + 0.9 - t) * 4, 0, 1);
+    const lines = wrap(l.text, W - 110, 27, 800); const h = 22 + lines.length * 36;
+    ctx.globalAlpha = a; ctx.fillStyle = '#2a1a2e'; roundRect(40, 180, W - 80, h, 22); ctx.fill();
+    lines.forEach((ln, i) => text(ln, W / 2, 180 + 29 + i * 36, 27, '#fff', 800)); ctx.globalAlpha = 1;
+  }
+}
+function panel() { ctx.fillStyle = 'rgba(255,255,255,0.95)'; roundRect(20, 836, W - 40, 168, 30); ctx.fill(); }
+function hud(t, s, k) {
+  const repPh = ['go', 'pause', 'back', 'alt', 'alt_hold', 'circle'];
+  if (s.rep && repPh.includes(s.phase)) {
+    panel();
+    const done = (s.phase === 'back' && k > 0.9) || s.phase === 'alt_hold' || (s.phase === 'circle' && k > 0.95) ? s.rep : s.rep - 1;
+    text(s.ex === 'circles' ? 'CIRCLE' : 'REP', 92, 866, 17, '#8a6fd6', 900);
+    text(`${s.rep}`, 92, 916, 62, COL.ink, 900, 'right'); text(`/ ${s.reps}`, 98, 926, 24, '#8a7f96', 800, 'left');
+    // progress bar of the set (handles 30 reps)
+    const x0 = 200, x1 = W - 44, wB = x1 - x0;
+    ctx.fillStyle = '#f1ecf6'; roundRect(x0, 858, wB, 20, 10); ctx.fill();
+    ctx.fillStyle = '#2fbf71'; roundRect(x0, 858, Math.max(20, wB * done / s.reps), 20, 10); ctx.fill();
+    // this rep's movement bar
+    const lab = s.alt ? 'SWITCH' : { go: 'MOVE', pause: 'PAUSE', back: 'RETURN', alt: 'SWITCH', alt_hold: 'SWITCH', circle: s.dir === 2 ? 'INWARD' : 'IN AND OUT' }[s.phase];
+    const col = { go: '#ff9a3c', pause: '#ff4f7a', back: '#2fbf71', alt: '#ff9a3c', alt_hold: '#ff9a3c', circle: '#7a5cd6' }[s.phase];
+    ctx.fillStyle = '#f1ecf6'; roundRect(x0, 896, wB, 40, 14); ctx.fill();
+    ctx.fillStyle = col; roundRect(x0, 896, Math.max(28, wB * (s.phase === 'alt_hold' ? 1 : k)), 40, 14); ctx.fill();
+    text(lab, x0 + wB / 2, 917, 19, '#fff', 900);
+    if (s.sides > 1 || s.ex === 'circles') pill(92, 975, `SIDE ${s.side}`, 16, '#7a5cd6', '#fff');
+    if (s.sideEnd) text(`${fmt(s.sideEnd - t)} left`, W - 46, 972, 24, '#ff8a2a', 900, 'right');
+  } else if (s.phase === 'hold') {
+    panel();
+    const left = s.t1 - t;
+    text('HOLD', 100, 878, 24, '#ff4f7a', 900);
+    if (s.sides > 1) pill(100, 960, `SIDE ${s.side}`, 16, '#7a5cd6', '#fff');
+    text(fmt(left), W - 60, 920, 76, '#ff4f7a', 900, 'right');
+    ctx.fillStyle = '#f1ecf6'; roundRect(190, 984, W - 250, 10, 5); ctx.fill(); ctx.fillStyle = '#ff4f7a'; roundRect(190, 984, (W - 250) * clamp(left / s.secs, 0, 1), 10, 5); ctx.fill();
+  } else if (s.phase === 'rest') {
+    panel(); const left = s.t1 - t;
+    text('REST', 110, 880, 26, '#8a6fd6', 900);
+    text(fmt(left), 110, 940, 58, '#ff8a2a', 900);
+    text('NEXT', 380, 872, 16, '#8a7f96', 900);
+    const ln = wrap(s.next || '', 290, 22, 900); ln.forEach((x, i) => text(x, 380, 905 + i * 28, 22, COL.ink, 900));
+    ctx.fillStyle = '#f1ecf6'; roundRect(50, 984, W - 100, 10, 5); ctx.fill(); ctx.fillStyle = '#ff8a2a'; roundRect(50, 984, (W - 100) * clamp(left / 30, 0, 1), 10, 5); ctx.fill();
+  }
+}
+function titleCard(t, s) {
+  const a = clamp((t - s.t0) * 3, 0, 1);
+  ctx.globalAlpha = a; ctx.fillStyle = 'rgba(255,255,255,0.95)'; roundRect(56, 300, W - 112, 330, 34); ctx.fill();
+  text('TODAY', W / 2, 340, 18, '#8a6fd6', 900);
+  s.names.forEach((n, i) => { dot([110, 390 + i * 50], 17, i === 0 ? '#ff9a3c' : '#ff6fa5'); text(String(i || 'W'), 110, 391 + i * 50, 17, '#fff', 900);
+    text(n, 142, 391 + i * 50, 23, COL.ink, 800, 'left'); });
+  ctx.globalAlpha = 1;
+}
+
+// per-exercise labels and arrows (coach's words only)
+function marks(t, s, k, J, P, side) {
+  const m = p => mx(p, side), dx = v => side === 2 ? -v : v;
+  const showSetup = s.phase === 'setup' && k > 0.55, demo = s.demo || (s.set === 1 && s.side === 1 && ['into', 'hold'].includes(s.phase) && s.phase === 'into');
+  const a = showSetup ? clamp((k - 0.55) * 6, 0, 1) : 1;
+  const inMove = ['go', 'pause', 'back', 'into', 'hold'].includes(s.phase);
+  const L = (str, p, x, y, c, cond, al = a) => !!cond && label(str, m(p), dx(x), y, c, al);
+  const mid = (p, q, f = 0.5) => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
+  switch (s.ex) {
+    case 'squat': L('As deep as you can', J.hip, -120, -90, '#ff8a2a', s.phase === 'go' || s.phase === 'pause' || showSetup); break;
+    case 'elephant': if (['alt', 'alt_hold'].includes(s.phase) || showSetup) { const bk = s.rep % 2 ? 'near' : 'far';
+      L('Bend one knee', J[bk + 'Knee'], 130, 60, '#ff8a2a', true); L('Reach down', J.nearHand, 80, -120, '#7a5cd6', true); } break;
+    case 'circles': if (['circle', 'circle_pause'].includes(s.phase) || showSetup) {
+      circArrow(m([J.hip[0] + 60, J.hip[1] + 40]), 52, side === 2 ? -(s.dir === 2 ? -1 : 1) : (s.dir === 2 ? -1 : 1), 0.9, '#7a5cd6');
+      L(s.dir === 2 ? 'Go inward' : 'In and out', J.nearKnee, 140, -120, '#7a5cd6', true); } break;
+    case 'rdl':
+      L('Toes down for balance', J.farToe, -130, -86, '#ff8a2a', showSetup || s.demo);
+      L('Front leg straight', J.nearKnee, 150, -10, '#2fbf71', showSetup || s.demo);
+      if (s.demo && s.phase !== 'back') { const b0 = m(add(J.hip, J.f, -34)), b1 = m(add(J.sh, J.f, -34)); const d = clamp((P.torso - 5) / 60, 0, 1);
+        ctx.globalAlpha = d; ctx.setLineDash([10, 8]); seg(b0, b1, 5, '#2fbf71'); ctx.setLineDash([]); ctx.globalAlpha = 1;
+        L('Back flat', add(add(J.hip, J.u, 60), J.f, -34), 0, -80, '#2fbf71', true, d); }
+      if (inMove) glow(m(mid(J.hip, J.nearKnee)), 44, clamp((P.torso - 5) / 60, 0, 1) * 0.8);
+      break;
+    case 'lunge_pulse':
+      L('Hips down', J.hip, -40, -120, '#ff8a2a', showSetup || s.demo);
+      if (s.demo && s.phase === 'go') arrow(m(add(J.nearKnee, [0, 10])), m(add(J.nearKnee, [0, -50])), '#2fbf71', 1);
+      L('Lift back knee', J.nearKnee, -110, 60, '#2fbf71', s.demo && s.phase !== 'back');
+      if (inMove || showSetup) glow(m(mid(J.hip, J.nearKnee, 0.3)), 40, 0.7);
+      break;
+    case 'pigeon':
+      L('Front leg at 90°', J.farKnee, 120, -150, '#ff8a2a', showSetup || s.phase === 'into' || s.phase === 'hold');
+      L('Back leg straight', J.nearKnee, -40, -110, '#2fbf71', showSetup || s.phase === 'into' || s.phase === 'hold');
+      L('Chest down', J.sh, 40, -170, '#7a5cd6', s.phase === 'hold' || (s.phase === 'into' && k > 0.5));
+      break;
+    case 'butterfly':
+      L('Feet together', J.nearAnkle, 110, -40, '#ff8a2a', showSetup || ['into', 'hold'].includes(s.phase));
+      L('Knees down (elbows push)', J.nearKnee, -20, -170, '#7a5cd6', ['into', 'hold'].includes(s.phase));
+      break;
+    case 'hip_flexor':
+      L('Knee on the ground', J.nearKnee, -90, -70, '#2fbf71', showSetup || s.phase === 'into' || s.phase === 'hold');
+      L('Hips toward the ground', J.hip, 40, -190, '#ff8a2a', s.phase === 'into' || s.phase === 'hold');
+      if (s.phase === 'hold' || s.phase === 'into') glow(m(mid(J.hip, J.nearKnee, 0.3)), 44, 0.8);
+      break;
+    case 'pancake':
+      L('Legs spread wide', J.nearAnkle, 120, -60, '#ff8a2a', showSetup || inMove);
+      L('Stop at the stretch', J.sh, 60, -140, '#7a5cd6', s.phase === 'pause' || (s.demo && s.phase === 'go' && k > 0.6));
+      break;
+    case 'ninety':
+      L('Front leg 90°', J.farKnee, 130, -60, '#ff8a2a', showSetup || (s.demo && s.phase === 'go' && k < 0.2) || s.phase === 'ready');
+      L('Back leg 90°', J.nearKnee, -100, -80, '#2fbf71', showSetup || s.phase === 'ready');
+      if (s.demo && s.phase === 'go') arrow(m(add(J.hip, [-40, 20])), m(add(J.hip, [-40, -50])), '#2fbf71', 1);
+      L('Push up', J.hip, -120, -120, '#2fbf71', s.demo && s.phase !== 'back');
+      break;
+    case 'ham_lunge':
+      L('Hips back', J.hip, -110, -100, '#7a5cd6', s.phase === 'into' || s.phase === 'hold');
+      L('Heel into the ground', J.farAnkle, 20, -150, '#ff8a2a', s.phase === 'into' || s.phase === 'hold');
+      if (s.phase === 'hold') glow(m(mid(J.hip, J.farKnee, 0.6)), 44, 0.6);
+      break;
+    case 'ham_kick':
+      L('Hold something for balance', J.farHand, -150, -120, '#7a5cd6', showSetup || s.demo || s.phase === 'ready');
+      L('Kick as high as you can', J.nearAnkle, 40, -110, '#ff8a2a', (s.demo && ['go', 'pause'].includes(s.phase)) || (s.phase === 'go' && s.rep <= 2));
+      break;
+    case 'split_squat':
+      L('Front knee past your toe', J.farKnee, 90, -150, '#ff8a2a', s.demo || showSetup || (s.phase === 'pause'));
+      L('Front heel down', J.farAnkle, 60, -60, '#2fbf71', s.demo || showSetup);
+      L('Back knee off the ground', J.nearKnee, -60, -90, '#7a5cd6', s.demo && ['go', 'pause'].includes(s.phase));
+      break;
+    case 'pigeon_gm':
+      L('Chest to your leg', J.sh, 40, -170, '#7a5cd6', s.demo && s.phase === 'go' || (s.phase === 'go' && s.rep <= 2));
+      L('Lift back up', J.sh, -60, -170, '#2fbf71', s.demo && s.phase === 'back');
+      L('Too hard? Bend the back leg', J.nearKnee, -40, -130, '#ff8a2a', showSetup);
+      break;
+    case 'pancake_sit':
+      L('Legs open wide', J.nearAnkle, 40, -110, '#ff8a2a', showSetup || ['into', 'hold'].includes(s.phase));
+      L('Fall forward', J.sh, 40, -190, '#7a5cd6', ['into', 'hold'].includes(s.phase));
+      break;
+    case 'switch90':
+      L('90/90 position', J.farKnee, 120, -120, '#ff8a2a', showSetup || s.phase === 'ready');
+      L('Lift your knees, switch over', J.nearKnee, 60, -170, '#7a5cd6', s.demo && s.phase === 'go');
+      L('Lean back on your hands', J.nearHand, -30, -190, '#2fbf71', s.demo && s.phase === 'back');
+      break;
+    case 'cossack':
+      L('Wide stance', J.farAnkle, 40, -150, '#ff8a2a', showSetup || (s.phase === 'ready' && s.demo));
+      L('Bend toward one side', J.hip, -30, -200, '#7a5cd6', s.demo && s.phase === 'go');
+      L('Switch across', J.hip, 30, -200, '#2fbf71', s.demo && s.phase === 'back');
+      break;
+    case 'quad_lunge':
+      L('Hips toward the ground', J.hip, -40, -190, '#ff8a2a', showSetup || ['into', 'hold'].includes(s.phase));
+      L('Grab that back leg', J.nearAnkle, -80, -110, '#7a5cd6', ['into', 'hold'].includes(s.phase) && (s.phase === 'hold' || k > 0.5));
+      if (s.phase === 'hold') glow(m(mid(J.hip, J.nearKnee, 0.4)), 44, 0.7);
+      break;
+    case 'flatback':
+      if (['into', 'hold'].includes(s.phase)) { const d = clamp((P.torso - 10) / 60, 0, 1), b0 = m(add(J.hip, J.f, -34)), b1 = m(add(J.sh, J.f, -34));
+        ctx.globalAlpha = d; ctx.setLineDash([10, 8]); seg(b0, b1, 5, '#2fbf71'); ctx.setLineDash([]); ctx.globalAlpha = 1;
+        L('Back flat', add(add(J.hip, J.u, 60), J.f, -34), 0, -100, '#2fbf71', true, d);
+        L('Hinge from the hips', J.hip, -120, -40, '#ff8a2a', true, d); }
+      break;
+    case 'legswing':
+      L('Hold something to balance', J.farHand, -150, -120, '#7a5cd6', showSetup || s.demo || s.phase === 'ready');
+      L('Across your body', J.nearAnkle, 60, -80, '#ff8a2a', s.demo && s.phase === 'go');
+      L('And out', J.nearAnkle, -60, -80, '#2fbf71', s.demo && s.phase === 'back');
+      break;
+    case 'donkey':
+      L('Hold something to balance', J.nearHand, 20, -130, '#7a5cd6', showSetup || s.demo || s.phase === 'ready');
+      L('Kick it out behind you', J.nearAnkle, -40, -120, '#ff8a2a', s.demo && ['go', 'pause'].includes(s.phase));
+      L('Slight bend in the knee', J.nearKnee, -30, 90, '#2fbf71', s.demo && ['go', 'pause'].includes(s.phase));
+      break;
+    case 'figure4':
+      L('Ankle on the opposite knee', J.nearAnkle, 60, -150, '#ff8a2a', showSetup || s.phase === 'into' && k < 0.5);
+      L('Pull it closer to your body', J.farKnee, 20, -170, '#7a5cd6', s.phase === 'hold' || (s.phase === 'into' && k > 0.5));
+      L('Pelvis down', J.hip, 60, 60 - 150, '#2fbf71', s.phase === 'hold' && t - s.t0 > 8 && t - s.t0 < 16);
+      break;
+    case 'choke':
+      L('Leg close to your body', J.nearKnee, 80, -110, '#ff8a2a', showSetup || s.phase === 'ready');
+      L('Extend the knee all the way', J.nearAnkle, 70, -40, '#7a5cd6', s.demo && ['go', 'pause'].includes(s.phase) || (s.phase === 'go' && s.rep <= 2));
+      if (s.phase === 'pause' || (s.phase === 'go' && k > 0.6) || (s.phase === 'back' && k < 0.3)) glow(m(mid(J.hip, J.nearKnee, 0.5)), 40, 0.7);
+      break;
+    case 'wall_squat':
+      L('Use the wall', J.sh, -90, -120, '#7a5cd6', showSetup || s.phase === 'into' || s.phase === 'hold');
+      L('Feet close under you', J.nearAnkle, 90, -60, '#ff8a2a', s.phase === 'hold' || (s.phase === 'into' && k > 0.5));
+      L('Knees forward a little', J.nearKnee, 110, -110, '#2fbf71', s.phase === 'hold');
+      break;
+    case 'iso90':
+      L('90/90 position', J.farKnee, 120, -120, '#ff8a2a', showSetup);
+      L('Lift your back leg', J.nearKnee, -60, -150, '#7a5cd6', s.phase === 'into' || s.phase === 'hold');
+      if (s.phase === 'hold' || (s.phase === 'into' && k > 0.5)) { glow(m(J.hip), 40, 0.8); L('Feel it here', J.hip, -120, -40, '#ff4f7a', true); }
+      break;
+    case 'stand_pancake':
+      L('Legs spread wide', J.nearAnkle, 110, -60, '#ff8a2a', showSetup || s.phase === 'into' || s.phase === 'hold');
+      L('Butt out behind you', J.hip, -110, -110, '#7a5cd6', s.phase === 'into' || s.phase === 'hold');
+      L('Only if your back is healthy', J.sh, 40, -200, '#ff4f7a', s.phase === 'hold' || (s.phase === 'into' && k > 0.5));
+      L('Stay off the ground', J.nearHand, 80, 20, '#2fbf71', s.phase === 'hold');
+      break;
+    case 'couch':
+      L('Wall behind you', J.nearAnkle, 60, -110, '#7a5cd6', showSetup || s.phase === 'into' || s.phase === 'hold');
+      L('Knee close to the wall', J.nearKnee, 70, 60 - 140, '#ff8a2a', s.phase === 'hold' || (s.phase === 'into' && k > 0.5));
+      L('Shoulders back', J.sh, 50, -170, '#2fbf71', s.phase === 'hold');
+      if (s.phase === 'hold') glow(m(mid(J.hip, J.nearKnee, 0.35)), 44, 0.8);
+      break;
+  }
+}
+
+function frame(time) {
+  const [P, side, s, k] = poseAt(time);
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); ctx.clearRect(0, 0, W, H);
+  // camera: gentle drift + push in for teaching
+  const zOf = x => x.demo ? 1.1 : (x.phase === 'setup' ? 1.05 : 1.0);
+  const si = TL.segs.indexOf(s), prev = si > 0 ? TL.segs[si - 1] : s;
+  const zz = zOf(prev) + (zOf(s) - zOf(prev)) * ease(clamp((time - s.t0) / 0.8, 0, 1));
+  ctx.save(); const fx = 300, fy = 690;
+  ctx.translate(fx + Math.sin(time * 0.6) * 5, fy + Math.cos(time * 0.45) * 3); ctx.scale(zz, zz); ctx.translate(-fx, -fy);
+  drawBG(null);
+  ctx.save(); if (side === 2) { ctx.translate(2 * CX, 0); ctx.scale(-1, 1); }
+  const pole = x => { ctx.fillStyle = '#b9a6f0'; roundRect(x, 470, 16, G - 466, 8); ctx.fill(); ctx.fillStyle = '#9b86d8'; roundRect(x - 12, G - 8, 40, 12, 6); ctx.fill(); };
+  const wall = x => { ctx.fillStyle = '#d9cdf7'; ctx.fillRect(-400, 380, x + 400, G - 376); ctx.fillStyle = '#b9a6f0'; ctx.fillRect(x - 8, 380, 8, G - 376); };
+  if (s.phase !== 'rest' && s.phase !== 'title') {
+    if (s.ex === 'ham_kick') pole(232); if (s.ex === 'legswing') pole(222); if (s.ex === 'donkey') pole(396);
+    if (s.ex === 'wall_squat') wall(178); if (s.ex === 'couch') wall(CO_WALL);
+  }
+  const J = drawPerson(P); ctx.restore();
+  marks(time, s, k, J, P, side);
+  if (s.phase === 'switch') pill(W / 2, 760, ['circles', 'rdl', 'hip_flexor', 'ham_kick', 'legswing', 'donkey', 'choke'].includes(s.ex) ? 'OTHER LEG' : s.ex === 'iso90' ? 'OPPOSITE SIDE' : 'OTHER SIDE', 26, '#ff6fa5', '#fff', clamp(Math.sin(k * Math.PI) * 3, 0, 1));
+  ctx.restore();
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  for (const f of UIQ.splice(0)) f();
+  topBar(time, s);
+  if (s.phase === 'title') titleCard(time, s);
+  hud(time, s, k);
+  if (s.phase === 'ready' && !s.demo) pill(W / 2, 900, 'FOLLOW ALONG', 26, '#2fbf71', '#fff', clamp((time - s.t0) * 4, 0, 1));
+  if (s.phase === 'ready' && s.demo) pill(W / 2, 900, 'WATCH ONE FIRST', 26, '#ff6fa5', '#fff', clamp((time - s.t0) * 4, 0, 1));
+  if (s.demo && ['go', 'pause', 'back', 'settle'].includes(s.phase)) pill(W / 2, 900, 'WATCH', 26, '#ff6fa5', '#fff');
+  if (s.phase === 'done') pill(W / 2, 900, `DAY ${s.day} DONE!`, 30, '#2fbf71', '#fff', clamp((time - s.t0) * 3, 0, 1));
+}
+window.TOTAL = TL.total; window.frame = frame;
+if (!location.search.includes('render')) { const st = performance.now(); (function loop() { frame(((performance.now() - st) / 1000) % TL.total); requestAnimationFrame(loop); })(); }
+</script></body></html>

@@ -1,0 +1,3 @@
+work/*.wav
+work/*.log
+__pycache__/

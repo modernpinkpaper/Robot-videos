@@ -1,0 +1,11 @@
+work/*.wav
+work/*.log
+__pycache__/
+work/voice/
+work/parts/
+work/sheet/
+work/s2/
+out/
+work/cc/
+work/timeline*.js
+work/chk/
