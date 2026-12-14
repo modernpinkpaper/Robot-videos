@@ -31,10 +31,10 @@ class TL:
         if s.t < getattr(s, 'busy', 0) - 0.05: return 0
         return s.say(key)
 
-def build(days=plan.DAYS):
+def build(days=plan.DAYS, first=1):
     T = TL(); prev = 'stand'
     for di, (dkey, exs) in enumerate(days):
-        dn = di + 1
+        dn = di + first
         T.chapters.append(dict(t=T.t, name=f'Day {dn}'))
         names = ['Warm-up'] + [plan.EX[e]['name'].title() for e in exs]
         d = T.say(dkey, T.t + 0.4); T.seg(max(4.5, d + 1.6), phase='title', day=dn, ex='title', names=names, base=prev)
@@ -167,7 +167,9 @@ def overlaps(T):
     return bad
 
 if __name__ == '__main__':
-    T = build()
+    # one video per day:  python build.py --day 2
+    D = int(sys.argv[sys.argv.index('--day') + 1]) if '--day' in sys.argv else 0
+    T = build([plan.DAYS[D - 1]], D) if D else build()
     fm = lambda s: f'{int(s // 60)}:{int(s % 60):02d}'
     print('total', fm(T.total), ' chapters:', ', '.join(f"{c['name']} {fm(c['t'])}" for c in T.chapters))
     ov = overlaps(T); print(len(ov), 'overlapping voice lines'); [print('  ', o) for o in ov[:40]]

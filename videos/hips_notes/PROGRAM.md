@@ -11,3 +11,7 @@ W4D1 = W4D3: Wall Deep Squat 60 s · 90/90 Iso 30 s · Standing Pancake 30 s · 
 Sides (her rules): one-leg holds = time each side. Coach says "both/other side" for: Hamstring Kick, Deep Split
 Squat(each side in PDF), Crossbody Leg Swings, Donkey Kicks, Hamstring Choke, 90/90 Iso → each side.
 Switch moves (90/90 Switch, Cossack Switch): each shift = 1 rep, alternating (no separate sides).
+
+## Output (Dalia, 14 Dec 2026)
+ONE VIDEO PER DAY: 4 weeks x 3 days = 12 videos. Each video = warm-up + that day's 4 exercises.
+Repeated days (e.g. W1D3 = W1D1) are still their own video with their own "Week N, Day N" title.
