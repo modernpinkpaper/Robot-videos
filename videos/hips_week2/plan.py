@@ -80,8 +80,70 @@ DAYS = [('day1', ['hip_flexor', 'pancake', 'ninety', 'ham_lunge']),
         ('day2', ['ham_kick', 'split_squat', 'pigeon_gm', 'pancake_sit']),
         ('day3', ['switch90', 'cossack', 'quad_lunge', 'flatback'])]
 
+# ---------------- Week 3 Day 3 (= Week 4 Day 2) and Week 4 Day 1 (= Day 3). Script approved 14 Dec 2026 ----------------
+EX.update({
+ 'legswing': dict(id='legswing', name='CROSSBODY LEG SWINGS', sub='10 each side  ·  2 sets', kind='reps', reps=10, sets=2, sides=2, base='stand',
+    pace=dict(go=1.1, pause=0.0, back=1.15),
+    intro=[('ls_t', 'Crossbody leg swings. Ten each side, two sets.'), ('ls_s1', "You'll need something to balance.")],
+    demo=[('ls_d1', 'Pick one leg. Bring it across your body, and then out.'), ('ls_d3', 'Swing back and forth.')],
+    cues={}),
+ 'donkey': dict(id='donkey', name='DONKEY KICKS', sub='10 each side  ·  2 sets', kind='reps', reps=10, sets=2, sides=2, base='stand',
+    pace=dict(go=0.75, pause=0.0, back=0.75),
+    intro=[('dk_t', 'Donkey kicks. Ten each side, two sets.'), ('dk_s1', "You'll need something to balance.")],
+    demo=[('dk_d1', 'Pick one leg, and kick it out behind you. Keep a slight bend in the knee.')],
+    cues={}),
+ 'figure4': dict(id='figure4', name='FIGURE FOUR STRETCH', sub='30 seconds each side  ·  2 sets', kind='hold', secs=30, sets=2, sides=2, base='lie',
+    pace=dict(into=3.0, out=1.5),
+    intro=[('f4_t', 'Figure four stretch. Thirty seconds each side, two sets.'),
+           ('f4_s1', 'Lie down on your back. Put one ankle on top of the opposite knee.'),
+           ('f4_s2', 'Already feel a stretch? Just hold here.')],
+    demo=[('f4_s3', 'For a deeper stretch, bring one hand through the middle. Your outside hand grabs the other leg. Pull it closer to your body.')],
+    cues={8: ('c_f4_pelvis', 'If the stretch weakens, pull your pelvis down to the ground, then pull in.')}),
+ 'choke': dict(id='choke', name='HAMSTRING CHOKE', sub='15 each side  ·  2 sets', kind='reps', reps=15, sets=2, sides=2, base='sit',
+    pace=dict(go=2.0, pause=0.0, back=2.0),
+    intro=[('hc2_t', 'Hamstring choke. Fifteen each side, two sets.'),
+           ('hc2_s1', 'Sit on the ground. Grab one leg, and bring it as close to your body as you can.')],
+    demo=[('hc2_d1', 'Extend the knee all the way, till you feel a stretch in your hamstring.'),
+          ('hc2_d3', 'Easier: hold the leg further out, and straighten it.')],
+    cues={}),
+ 'wall_squat': dict(id='wall_squat', name='WALL DEEP SQUAT', sub='60 seconds  ·  2 sets', kind='hold', secs=60, sets=2, sides=1, base='stand',
+    pace=dict(into=3.0, out=2.0),
+    intro=[('ws_t', 'Wall deep squat. Sixty seconds, two sets.'),
+           ('ws_s1', 'Deep squat normally, if you can. If not, use a wall, so you can squat all the way down.')],
+    demo=[('ws_s2', 'Get your feet as close under you as possible.'), ('ws_s3', 'Use the wall to push your knees forward, just a little.')],
+    cues={}),
+ 'iso90': dict(id='iso90', name='90/90 ISO', sub='30 seconds each side  ·  2 sets', kind='hold', secs=30, sets=2, sides=2, base='sit',
+    pace=dict(into=2.5, out=1.5),
+    intro=[('iso_t', 'Ninety ninety iso. Thirty seconds each side, two sets.'), ('iso_s1', 'Go down to your ninety ninety position.')],
+    demo=[('iso_s2', 'Lift your back leg off the ground, as high as you can, and hold it.'), ('iso_s3', "You'll feel it right here.")],
+    cues={}),
+ 'stand_pancake': dict(id='stand_pancake', name='STANDING PANCAKE', sub='30 seconds  ·  2 sets', kind='hold', secs=30, sets=2, sides=1, base='stand',
+    pace=dict(into=3.0, out=2.0),
+    intro=[('sp_t', 'Standing pancake. Thirty seconds, two sets.'),
+           ('sp_s1', 'From standing, spread your legs out, and stick your butt out behind you.')],
+    demo=[('sp_s2', 'Only if your back is healthy, you can round it, and reach down toward the ground.'),
+          ('sp_s3', 'Easier with your legs closer together. Harder the wider they get. Stay off the ground.')],
+    cues={}),
+ 'couch': dict(id='couch', name='COUCH STRETCH', sub='30 seconds each side  ·  2 sets', kind='hold', secs=30, sets=2, sides=2, base='kneel',
+    pace=dict(into=3.0, out=2.0),
+    intro=[('co_t', 'Couch stretch. Thirty seconds each side, two sets.'), ('co_s1', 'Go down to a lunging position, with a wall behind you.')],
+    demo=[('co_s2', 'Easier: only a little of your foot up the wall. Harder: get your knee closer to the wall.'),
+          ('co_s3', 'Next level: push your shoulders all the way back, toward the wall.')],
+    cues={}),
+})
+GENERIC['opposite'] = 'Opposite side.'
 
-def all_lines():
+W1D1 = ['rdl', 'lunge_pulse', 'pigeon', 'butterfly']; W1D2 = ['hip_flexor', 'pancake', 'ninety', 'ham_lunge']
+W2D2 = ['ham_kick', 'split_squat', 'pigeon_gm', 'pancake_sit']; W2D3 = ['switch90', 'cossack', 'quad_lunge', 'flatback']
+W3D3 = ['legswing', 'donkey', 'figure4', 'choke']; W4D1 = ['wall_squat', 'iso90', 'stand_pancake', 'couch']
+WEEKS = {1: [W1D1, W1D2, W1D1], 2: [W1D2, W2D2, W2D3], 3: [W2D2, W2D3, W3D3], 4: [W4D1, W3D3, W4D1]}
+WORD = ['', 'one', 'two', 'three', 'four']
+for w in WEEKS:
+    for d in (1, 2, 3): GENERIC[f'w{w}d{d}'] = f'Week {WORD[w]}. Day {WORD[d]}.'
+def days_of(week): return [(f'w{week}d{d + 1}', exs) for d, exs in enumerate(WEEKS[week])]
+
+
+def all_lines(weeks=(2,)):
     """Only the lines this week uses."""
     out = dict(GENERIC)
     def take(d):
@@ -91,9 +153,12 @@ def all_lines():
         for k in ('dir2', 'balance', 'side2', 'dir2b', 'outro'):
             if k in d: out[d[k][0]] = d[k][1]
     for d in WARMUP: take(d)
-    for _, exs in DAYS:
-        for e in exs: take(EX[e])
+    for w in weeks:
+        for dkey, exs in days_of(w):
+            out[dkey] = GENERIC[dkey]
+            for e in exs: take(EX[e])
+    for k in ('day1', 'day2', 'day3'): out.pop(k, None)
     return out
 
 if __name__ == '__main__':
-    L = all_lines(); print(len(L), 'lines,', sum(len(v.split()) for v in L.values()), 'words')
+    L = all_lines((1, 2, 3, 4)); print(len(L), 'lines,', sum(len(v.split()) for v in L.values()), 'words')

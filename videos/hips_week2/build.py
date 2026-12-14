@@ -7,7 +7,7 @@ import plan
 
 HERE = os.path.dirname(os.path.abspath(__file__)); VD = HERE + '/work/voice'
 SR = 44100
-LINES = plan.all_lines()
+LINES = plan.all_lines((1, 2, 3, 4))
 
 def dur(key):
     p = f'{VD}/{key}.wav'
@@ -89,7 +89,7 @@ def build(days=plan.DAYS, first=1):
                 T.seg(max(2.8, t - T.t), phase='setup', frm=prev, **ctx); prev = BASE[ek]
                 for side in range(1, e['sides'] + 1):
                     if side == 2:
-                        d = T.say('other_leg' if ek in ('hip_flexor', 'rdl') else 'other', T.t + 0.2)
+                        d = T.say('other_leg' if ek in ('hip_flexor', 'rdl') else 'opposite' if ek == 'iso90' else 'other', T.t + 0.2)
                         T.seg(max(3.0, d + 1.2), phase='switch', side=2, **ctx)
                     demo = (st == 1 and side == 1)
                     if e['kind'] == 'reps': reps_block(T, e, ctx, side, demo)
@@ -140,6 +140,7 @@ def hold_block(T, e, ctx, side, demo):
     T.seg(max(p['into'], t - T.t), phase='into', side=side, demo=demo, **ctx)
     h0 = T.t; T.say('hold', h0 + 0.1)
     for sec, (key, _) in e['cues'].items(): T.say(key, h0 + sec)
+    if S >= 60: T.say('halfway', h0 + S / 2)
     T.say('ten_sec', h0 + S - 10); T.say('n3', h0 + S - 3); T.say('n2', h0 + S - 2); T.say('n1', h0 + S - 1)
     T.seg(S, phase='hold', side=side, secs=S, **ctx)
     T.seg(p['out'], phase='out', side=side, **ctx)
@@ -168,12 +169,13 @@ def overlaps(T):
 
 if __name__ == '__main__':
     # one video per day:  python build.py --day 2
-    D = int(sys.argv[sys.argv.index('--day') + 1]) if '--day' in sys.argv else 0
-    T = build([plan.DAYS[D - 1]], D) if D else build()
+    D = int(sys.argv[sys.argv.index('--day') + 1]) if '--day' in sys.argv else 1
+    WK = int(sys.argv[sys.argv.index('--week') + 1]) if '--week' in sys.argv else 2
+    T = build([plan.days_of(WK)[D - 1]], D); T.week = WK
     fm = lambda s: f'{int(s // 60)}:{int(s % 60):02d}'
     print('total', fm(T.total), ' chapters:', ', '.join(f"{c['name']} {fm(c['t'])}" for c in T.chapters))
     ov = overlaps(T); print(len(ov), 'overlapping voice lines'); [print('  ', o) for o in ov[:40]]
     if '--estimate' in sys.argv: sys.exit()
     os.makedirs(HERE + '/work', exist_ok=True)
-    open(HERE + '/work/timeline.js', 'w').write('window.TL = ' + json.dumps(dict(segs=T.segs, lines=T.lines, total=T.total, chapters=T.chapters)) + ';\n')
+    open(HERE + '/work/timeline.js', 'w').write('window.TL = ' + json.dumps(dict(segs=T.segs, lines=T.lines, total=T.total, chapters=T.chapters, week=T.week)) + ';\n')
     miss = mix(T); print('voice.wav written;', len(miss), 'clips missing', sorted(miss)[:10])
