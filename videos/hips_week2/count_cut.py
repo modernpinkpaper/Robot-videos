@@ -46,7 +46,9 @@ for k, t in todo.items():
     if gaps[g] < 4: print('no pause', k); os.remove(src); continue   # need 0.2 s of quiet between the words
     a = max(0.0, on[g + 1] * 0.05 - 0.08); b = min(len(a16) / 16000, (on[-1] + 1) * 0.05 + 0.15)
     out = f'{HERE}/work/voice/{k}.wav'
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-ss', f'{a:.3f}', '-t', f'{b - a:.3f}', '-af',
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{a:.3f}', '-i', src, '-t', f'{b - a:.3f}', '-af',   # -ss before -i: times restart at 0 so the fades line up
                     f'afade=t=in:d=0.03,afade=t=out:st={max(0, b - a - 0.08):.3f}:d=0.08', '-ar', '44100', '-ac', '1', out], check=True)
+    vol = subprocess.run(['ffmpeg', '-hide_banner', '-i', out, '-af', 'volumedetect', '-f', 'null', '/dev/null'], capture_output=True, text=True).stderr
+    if float(re.search(r'max_volume: (-?[\d.]+)', vol).group(1)) < -20: print('too quiet', k); os.remove(out); continue
     open(out[:-4] + '.ok', 'w').write(heard)   # check_voice.py trusts this clip (lone numbers fool the listener)
     print('cut', k, f'{a:.2f}-{b:.2f}s', 'carrier heard', repr(heard))
