@@ -13,7 +13,9 @@ def say(n):
     if n < 100: return TENS[n // 10] + ('' if n % 10 == 0 else ' ' + ONES[n % 10])
     return str(n)
 # whisper often writes numbers as digits ("27"): turn them back into words before comparing
-norm = lambda t: re.sub(r"[^a-z ]", '', re.sub(r'\d+', lambda g: ' ' + say(g.group()) + ' ', t.lower().replace('-', ' '))).split()
+SAME = {'too': 'two', 'to': 'two', 'for': 'four', 'backflat': 'back flat', 'ate': 'eight'}  # sound the same
+norm0 = lambda t: re.sub(r"[^a-z ]", '', re.sub(r'\d+', lambda g: ' ' + say(g.group()) + ' ', t.lower().replace('-', ' '))).split()
+norm = lambda t: ' '.join(SAME.get(w, w) for w in norm0(t)).split()
 bad = 0
 for k, text in L.items():
     p = f'{HERE}/work/voice/{k}.wav'
