@@ -69,3 +69,11 @@ Same lines as Week 1.
 - 30 s countdown; cues: "Back flat." "Ten seconds."
 
 Estimated length: about 50 minutes.
+
+## Changes after the skill check (14 Dec 2026)
+- Hamstring kick: "Stand tall" -> "Start standing" (his words).
+- Deep split squat: removed "Come back up" (he never says it).
+- Pancake, lunge quad stretch, flat back: added mid-hold reminders, all his own words
+  ("Fall forward, till you feel that stretch", "Hold it", "Sink your hips toward the ground",
+  "Grab that back leg", "Hinge from your hips").
+- Cossack label "Switch across, stay low" -> "Switch across".

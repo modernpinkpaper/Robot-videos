@@ -33,7 +33,7 @@ Every video: warm-up first, every exercise 2 sets, 30 s rest between sets and be
 4. Hamstring Choke: 15 each side x 2 sets (~2 s straighten, ~2 s bend)
 - "Hamstring choke. Fifteen each side, two sets."
 - "Sit on the ground. Grab one leg, and bring it as close to your body as you can."
-- Teaching rep: "Extend the knee all the way, till you feel a stretch in your hamstring." / "Bend it back in."
+- Teaching rep: "Extend the knee all the way, till you feel a stretch in your hamstring."
 - "Easier: hold the leg further out, and straighten it."
 - Count reps. "Other side."
 
@@ -53,7 +53,7 @@ Every video: warm-up first, every exercise 2 sets, 30 s rest between sets and be
 - "Ninety ninety iso. Thirty seconds each side, two sets."
 - "Go down to your ninety ninety position."
 - "Lift your back leg off the ground, as high as you can, and hold it."
-- "You'll feel it at the side of your hip."
+- "You'll feel it right here." (label points at the side of the hip, like he does)
 - 30 s countdown. "Opposite side."
 
 3. Standing Pancake: 30 s x 2 sets (both legs at once)

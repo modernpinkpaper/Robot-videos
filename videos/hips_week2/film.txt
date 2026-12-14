@@ -389,7 +389,7 @@ function marks(t, s, k, J, P, side) {
     case 'cossack':
       L('Wide stance', J.farAnkle, 40, -150, '#ff8a2a', showSetup || (s.phase === 'ready' && s.demo));
       L('Bend toward one side', J.hip, -30, -200, '#7a5cd6', s.demo && s.phase === 'go');
-      L('Switch across, stay low', J.hip, 30, -200, '#2fbf71', s.demo && s.phase === 'back');
+      L('Switch across', J.hip, 30, -200, '#2fbf71', s.demo && s.phase === 'back');
       break;
     case 'quad_lunge':
       L('Hips toward the ground', J.hip, -40, -190, '#ff8a2a', showSetup || ['into', 'hold'].includes(s.phase));
