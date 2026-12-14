@@ -5,3 +5,5 @@ work/voice/
 work/parts/
 work/sheet/
 work/s2/
+out/
+work/*.wav
