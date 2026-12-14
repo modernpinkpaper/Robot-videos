@@ -16,6 +16,8 @@ bad = 0
 for k, text in L.items():
     p = f'{HERE}/work/voice/{k}.wav'
     if not os.path.exists(p) or len(text.split()) > 3: continue
+    okf = p[:-4] + '.ok'
+    if os.path.exists(okf) and os.path.getmtime(okf) >= os.path.getmtime(p): continue   # cut from a count that was heard right
     segs = list(m.transcribe(p, language='en', beam_size=5, word_timestamps=True)[0])
     words = [w for s in segs for w in (s.words or [])]
     heard = ' '.join(w.word for w in words)
