@@ -5,6 +5,12 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import plan
 from faster_whisper import WhisperModel
 L = plan.all_lines((1, 2, 3, 4)); m = WhisperModel('base', compute_type='int8')
+m2 = WhisperModel('small', compute_type='int8')  # second listener: short clips (0.4 s) often fool one model
+import numpy as np
+from faster_whisper.audio import decode_audio
+def second_opinion(p):
+    a = decode_audio(p); pad = np.zeros(8000, dtype=a.dtype)  # half a second of silence each side
+    return ''.join(s.text for s in m2.transcribe(np.concatenate([pad, a, pad]), language='en', beam_size=5)[0])
 ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split()
 TENS = 'x x twenty thirty forty fifty sixty seventy eighty ninety'.split()
 def say(n):
@@ -23,8 +29,11 @@ for k, text in L.items():
     segs = list(m.transcribe(p, language='en', beam_size=5, word_timestamps=True)[0])
     words = [w for s in segs for w in (s.words or [])]
     heard = ' '.join(w.word for w in words)
-    if difflib.SequenceMatcher(None, norm(text), norm(heard)[:len(norm(text))]).ratio() < 0.99 or not words:
-        print('REMAKE', k, repr(text), 'heard', repr(heard)); os.remove(p); bad += 1; continue
+    ok = lambda h: difflib.SequenceMatcher(None, norm(text), norm(h)[:len(norm(text))]).ratio() >= 0.99
+    if not words or not ok(heard):
+        h2 = second_opinion(p)
+        if ok(h2): print('ok (2nd listener)', k, repr(h2)); continue
+        print('REMAKE', k, repr(text), 'heard', repr(heard), '/', repr(h2)); os.remove(p); bad += 1; continue
     n = len(norm(text)); end = words[min(n, len(words)) - 1].end + 0.15
     dur = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', p]))
     if dur > end + 0.2:
