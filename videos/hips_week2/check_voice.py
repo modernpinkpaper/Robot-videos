@@ -5,7 +5,15 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import plan
 from faster_whisper import WhisperModel
 L = plan.all_lines((1, 2, 3, 4)); m = WhisperModel('base', compute_type='int8')
-norm = lambda t: re.sub(r"[^a-z ]", '', t.lower().replace('-', ' ')).split()
+ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split()
+TENS = 'x x twenty thirty forty fifty sixty seventy eighty ninety'.split()
+def say(n):
+    n = int(n)
+    if n < 20: return ONES[n]
+    if n < 100: return TENS[n // 10] + ('' if n % 10 == 0 else ' ' + ONES[n % 10])
+    return str(n)
+# whisper often writes numbers as digits ("27"): turn them back into words before comparing
+norm = lambda t: re.sub(r"[^a-z ]", '', re.sub(r'\d+', lambda g: ' ' + say(g.group()) + ' ', t.lower().replace('-', ' '))).split()
 bad = 0
 for k, text in L.items():
     p = f'{HERE}/work/voice/{k}.wav'
