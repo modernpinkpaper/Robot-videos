@@ -7,5 +7,6 @@ for round in 1 2 3 4; do
   out=$($CHATTERBOX_PY check_voice.py 2>/dev/null | tee -a work/check.log | tail -1)
   echo "round $round: $out"
   [ "$out" = "bad 0" ] && break
+  $CHATTERBOX_PY count_cut.py >> work/cut.log 2>&1   # backup: record short words inside a count, cut them out
 done
 ls work/voice | wc -l

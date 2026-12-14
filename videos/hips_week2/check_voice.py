@@ -11,17 +11,7 @@ from faster_whisper.audio import decode_audio
 def second_opinion(p):
     a = decode_audio(p); pad = np.zeros(8000, dtype=a.dtype)  # half a second of silence each side
     return ''.join(s.text for s in m2.transcribe(np.concatenate([pad, a, pad]), language='en', beam_size=5)[0])
-ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split()
-TENS = 'x x twenty thirty forty fifty sixty seventy eighty ninety'.split()
-def say(n):
-    n = int(n)
-    if n < 20: return ONES[n]
-    if n < 100: return TENS[n // 10] + ('' if n % 10 == 0 else ' ' + ONES[n % 10])
-    return str(n)
-# whisper often writes numbers as digits ("27"): turn them back into words before comparing
-SAME = {'too': 'two', 'to': 'two', 'for': 'four', 'backflat': 'back flat', 'ate': 'eight'}  # sound the same
-norm0 = lambda t: re.sub(r"[^a-z ]", '', re.sub(r'\d+', lambda g: ' ' + say(g.group()) + ' ', t.lower().replace('-', ' '))).split()
-norm = lambda t: ' '.join(SAME.get(w, w) for w in norm0(t)).split()
+from check_voice_norm import norm
 bad = 0
 for k, text in L.items():
     p = f'{HERE}/work/voice/{k}.wav'
