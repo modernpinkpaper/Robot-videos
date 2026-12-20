@@ -51,7 +51,7 @@ const HIPS = { O: 0.7, U: -0.25, E: 0.1, I: 1.9 };
 const UP = 0.24; // arms overhead, a little open so they clear the head
 
 export const MOVES = [
-  { en: 'Big Stretch', jp: '伸びの運動', counts: 16, az: 0,
+  { en: 'Big Stretch', jp: '伸びの運動', counts: 16, az: 0, side: 50,
     tip: 'Reach up tall, then open your arms wide',
     pose: keyed(4, [
       [0, {}], [1.0, { U: 1.6, E: 0.05 }], [1.7, { U: PI, O: UP, tip: 1, E: 0 }], [2.0, { U: PI, O: UP + 0.04, tip: 1, E: 0 }],
@@ -59,11 +59,11 @@ export const MOVES = [
     ]),
     cues: { R: 4, list: [[0, 'Arms forward and up ↑'], [2, 'Open to the sides and down']] } },
 
-  { en: 'Arm Swings + Knee Bends', jp: '腕を振って脚をまげのばす運動', counts: 16, az: 0,
+  { en: 'Arm Swings + Knee Bends', jp: '腕を振って脚をまげのばす運動', counts: 16, az: 0, side: 45,
     tip: 'Bend your knees softly, swing your arms',
     pose: armSwing, cues: { R: 2, list: armSwingCues } },
 
-  { en: 'Arm Circles', jp: '腕をまわす運動', counts: 16, az: 0,
+  { en: 'Arm Circles', jp: '腕をまわす運動', counts: 16, az: 0, side: 0,
     tip: 'Big circles: 8 outward, then 8 inward',
     pose: c => {
       const th = 2 * PI * (c / 2);
@@ -72,7 +72,7 @@ export const MOVES = [
     },
     cues: { R: 16, list: [[0, 'Big circles: cross, up and out'], [8, 'Now the other way: out, up and in']] } },
 
-  { en: 'Chest Opener', jp: '胸をそらす運動', counts: 16, az: 32, wide: true,
+  { en: 'Chest Opener', jp: '胸をそらす運動', counts: 16, az: 0, side: 60, wide: true,
     tip: 'Step out. Swing, then lift and open your chest',
     pose: keyed(4, [
       [0, { wide: W }], [0.6, { wide: W, O: 1.45, E: 0.05 }], [1.3, { wide: W, O: -0.4, U: 0.45, E: 0.2 }],
@@ -80,7 +80,7 @@ export const MOVES = [
     ]),
     cues: { R: 4, list: [[0, 'Swing arms out, then cross'], [2, 'Arms up · open your chest']] } },
 
-  { en: 'Side Bends', jp: '体を横にまげる運動', counts: 16, az: 0, wide: true,
+  { en: 'Side Bends', jp: '体を横にまげる運動', counts: 16, az: 0, side: 0, wide: true,
     tip: 'Arm over your head, bend to the side',
     pose: keyed(8, [
       [0, { wide: W }],
@@ -93,7 +93,7 @@ export const MOVES = [
     ]),
     cues: { R: 8, list: [[0, '← Bend to the left (2 bounces)'], [2, 'Back to the middle'], [4, 'Bend to the right (2 bounces) →'], [6, 'Back to the middle']] } },
 
-  { en: 'Forward & Back Bends', jp: '体を前後にまげる運動', counts: 16, az: 58, wide: true,
+  { en: 'Forward & Back Bends', jp: '体を前後にまげる運動', counts: 16, az: 0, side: 70, wide: true,
     tip: 'Bounce down 3 times, then hands on hips and lean back',
     pose: keyed(8, [
       [0, { wide: W }],
@@ -107,7 +107,7 @@ export const MOVES = [
     ]),
     cues: { R: 8, list: [[0, 'Bend forward · bounce 1, 2, 3'], [3, 'Stand up · hands on hips'], [4, 'Lean back · bounce 2 times'], [6, 'Back up straight']] } },
 
-  { en: 'Body Twists', jp: '体をねじる運動', counts: 16, az: 0, wide: true,
+  { en: 'Body Twists', jp: '体をねじる運動', counts: 16, az: 0, side: 0, wide: true,
     tip: 'Keep your feet still, swing and twist',
     pose: (() => {
       const L = { wide: W, by: -0.6, O0: 1.5, U0: -0.25, E0: 0.05, O1: -0.25, U1: 1.4, E1: 1.4 };
@@ -118,7 +118,7 @@ export const MOVES = [
     })(),
     cues: { R: 4, list: [[0, '← Twist to the left (2 swings)'], [2, 'Twist to the right (2 swings) →']] } },
 
-  { en: 'Arms Up & Down', jp: '腕を上下にのばす運動', counts: 16, az: 0,
+  { en: 'Arms Up & Down', jp: '腕を上下にのばす運動', counts: 16, az: 0, side: 0,
     tip: 'Hands to shoulders, push to the sky',
     pose: keyed(4, [
       [0, {}], [0.55, { U: 0.1, O: 0.35, E: 2.55 }], [1.0, { U: 0.1, O: 0.35, E: 2.55 }],
@@ -127,7 +127,7 @@ export const MOVES = [
     ]),
     cues: { R: 4, list: [[0, 'Hands to shoulders'], [1, 'Push up high ↑'], [2, 'Hands to shoulders'], [3, 'Arms down']] } },
 
-  { en: 'Diagonal Bend + Chest Opener', jp: '体を斜め下にまげ、胸をそらす運動', counts: 16, az: 40, wide: true,
+  { en: 'Diagonal Bend + Chest Opener', jp: '体を斜め下にまげ、胸をそらす運動', counts: 16, az: 0, side: 50, wide: true,
     tip: 'Reach down toward one foot, then lift and lean back',
     pose: (() => {
       const dl = { wide: W, bx: 1.0, bz: 0.3, by: 0.35, U: 1.3, O: -0.1, hx: 0.2 };
@@ -139,7 +139,7 @@ export const MOVES = [
     })(),
     cues: { R: 8, list: [[0, '↙ Reach down to the left (2 bounces)'], [2, 'Arms up · open your chest'], [4, 'Reach down to the right (2 bounces) ↘'], [6, 'Arms up · open your chest']] } },
 
-  { en: 'Body Circles', jp: '体をまわす運動', counts: 16, az: 18, wide: true,
+  { en: 'Body Circles', jp: '体をまわす運動', counts: 16, az: 0, side: 45, wide: true,
     tip: 'Arms up, draw a big slow circle with your body',
     pose: c => {
       const A = 0.48 * smooth(c / 1.2) * smooth((16 - c) / 1.2);
@@ -148,7 +148,7 @@ export const MOVES = [
     },
     cues: { R: 16, list: [[0, 'Circle one way: side, back, side, down'], [8, 'Now circle the other way']] } },
 
-  { en: 'Jumps', jp: '両脚でとぶ運動', counts: 16, az: 0,
+  { en: 'Jumps', jp: '両脚でとぶ運動', counts: 16, az: 0, side: 0,
     tip: 'Light, springy jumps on your toes',
     pose: c => {
       const k = Math.floor(c % 8), f = c % 1, air = Math.sin(PI * f);
@@ -159,11 +159,11 @@ export const MOVES = [
     },
     cues: { R: 8, list: [[0, 'Small jumps · 1, 2, 3, 4'], [4, 'Open, close, open, close']] } },
 
-  { en: 'Arm Swings + Knee Bends', jp: '腕を振って脚をまげのばす運動', counts: 16, az: 0,
+  { en: 'Arm Swings + Knee Bends', jp: '腕を振って脚をまげのばす運動', counts: 16, az: 0, side: 45,
     tip: 'Same as move 2. Nearly done!',
     pose: armSwing, cues: { R: 2, list: armSwingCues } },
 
-  { en: 'Deep Breathing', jp: '深呼吸', counts: 16, az: 0, calm: true,
+  { en: 'Deep Breathing', jp: '深呼吸', counts: 16, az: 0, side: 0, calm: true,
     tip: 'Slow and easy. Breathe in, breathe out',
     pose: keyed(8, [[0, {}], [3.6, { O: PI - UP, E: 0, tip: 0.5, hx: -0.2, emo: 'sweet' }], [4.2, { O: PI - UP, E: 0, tip: 0.5, hx: -0.2, emo: 'sweet' }], [7.6, {}]]),
     cues: { R: 8, list: [[0, 'Arms up slowly · breathe in'], [4, 'Arms down slowly · breathe out']] } },
@@ -177,6 +177,8 @@ export const TIMELINE = (() => {
   return { segs, totalBeats: b + OUTRO_BEATS, total: (b + OUTRO_BEATS) * BEAT };
 })();
 
+// Camera angle during a move: starts at the front, pans to the side view (counts 1.5 to 5.5), then holds.
+export function azAt(m, c) { return m.side ? m.side * smooth((c - 1.5) / 4) : 0; }
 const START = P(); // standing, feet together
 // The full state at time t (seconds)
 export function stateAt(t) {
@@ -186,7 +188,7 @@ export function stateAt(t) {
   const c = beat - s.b0;
   if (s.type === 'outro') {
     const last = MOVES[MOVES.length - 1];
-    return { phase: 'outro', beat, c, pose: Object.assign(P(), { emo: 'happy' }), az: last.az, wave: c > 2.5 && c < 9, prevAz: last.az };
+    return { phase: 'outro', beat, c, pose: Object.assign(P(), { emo: 'happy' }), az: 0, wave: c > 2.5 && c < 9 };
   }
   const m = MOVES[s.i];
   if (s.type === 'ready') {
@@ -197,12 +199,12 @@ export function stateAt(t) {
     const p = mix(from, to, k); p.emo = 'happy';
     // little step when the stance changes
     if (Math.abs(from.wide - to.wide) > 0.05) p.y += 0.12 * Math.sin(PI * clamp((c - 0.4) / 1.4));
-    const az = lerp(prev ? prev.az : 0, m.az, smooth((c - 0.3) / 3.2));
+    const az = lerp(prev ? azAt(prev, prev.counts) : 0, 0, smooth((c - 0.2) / 2.6));
     return { phase: 'ready', beat, c, i: s.i, move: m, pose: p, az };
   }
   const p = m.pose(c); p.emo = p.emo || (m.calm ? 'sweet' : 'happy');
   // ease in from the start pose over the first few frames is not needed: ready already matches pose(0)
-  return { phase: 'move', beat, c, i: s.i, move: m, pose: p, az: m.az };
+  return { phase: 'move', beat, c, i: s.i, move: m, pose: p, az: azAt(m, c) };
 }
 export function cueAt(m, c) {
   const R = m.cues.R, cc = ((c % R) + R) % R; let txt = m.cues.list[0][1];
