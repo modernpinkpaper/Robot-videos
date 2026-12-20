@@ -66,9 +66,15 @@ export const MOVES = [
   { en: 'Arm Circles', jp: '腕をまわす運動', counts: 16, az: 0, side: 50,
     tip: 'Big circles: 8 outward, then 8 inward',
     pose: c => {
-      const th = 2 * PI * (c / 2);
-      const O = c < 8 ? -th : th - 8 * PI;
-      return P({ O, U: 0.35, E: 0.05, knee: 0.12 * Math.abs(Math.sin(PI * c)) });
+      // The hand draws a big circle: crosses low in FRONT of the body, up over the head, out to the side, down.
+      // Built from the hand direction so the arms always pass in front of the body, never through it.
+      const th = c < 8 ? 2 * PI * (c / 2) : -2 * PI * ((c - 8) / 2);   // outward first, then inward
+      const sn = Math.sin(th), cs = Math.cos(th), inside = Math.max(0, c < 8 ? sn : -sn);
+      let X = c < 8 ? (sn > 0 ? -0.55 * sn : -sn) : (sn < 0 ? 0.55 * sn : sn);   // + = out to the side
+      let Y = -cs, Z = 0.18 + 0.75 * inside;                                     // Z = in front of the body
+      const n = Math.hypot(X, Y, Z); X /= n; Y /= n; Z /= n;
+      const O = Math.asin(X), U = -Math.atan2(-Z, -Y);
+      return P({ O, U, E: 0.05, knee: 0.12 * Math.abs(Math.sin(PI * c)) });
     },
     cues: { R: 16, list: [[0, 'Big circles: cross, up and out'], [8, 'Now the other way: out, up and in']] } },
 
